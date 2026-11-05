@@ -292,7 +292,7 @@ export async function availableGroups() {
 //   runInstall({group})                                → 一键装 group
 //   runInstall({name, group})                          → INVALID_INPUT（互斥）
 //   runInstall({group: '' / '-' / '\n' / nullish})     → INVALID_INPUT
-export async function runInstall({ name, group, to, force } = {}) {
+export async function runInstall({ name, group, all, to, force } = {}) {
   // --group 校验：空值 / 以 `-` 开头 / 非字符串 一律报错（绝不回落默认）
   if (group !== undefined && group !== null) {
     if (typeof group !== 'string' || !group.trim()) {
@@ -308,6 +308,36 @@ export async function runInstall({ name, group, to, force } = {}) {
   const hasName = name !== undefined && name !== null && name !== '';
   if (hasName && group !== undefined && group !== null) {
     throw badInput('--group 与位置参数 [name] 互斥；二选一');
+  }
+
+  // --all：装齐 assets/ 下全部 skill，且**直接覆盖**（force 恒开）。
+  // 范围取目录扫描而非 groups.json —— 组表只是别名，新加 skill 忘了登记也装得上。
+  if (all) {
+    if (hasName || (group !== undefined && group !== null)) {
+      throw badInput('--all 与 [name] / --group 互斥；它会安装全部 skill');
+    }
+    const names = [];
+    for (const n of await bundledSkillNames()) {
+      if (existsSync(join(ASSETS_DIR, n, 'SKILL.md'))) names.push(n); // 跳过非 skill 目录
+    }
+    names.sort();
+    if (!names.length) throw badInput('assets/ 下没有可分发的 skill（缺 SKILL.md？）');
+    const perSkill = [];
+    for (const s of names) {
+      // force 恒为 true：--all 的语义就是「装全 + 对齐到包内版本」
+      const r = await installBundledSkill({ name: s, to, force: true });
+      perSkill.push({
+        skill: s,
+        path: r.path,
+        installed: !!r.installed,
+        replaced: !!r.replaced,
+        skipped: !!r.skipped,
+        conflict: r.status === 'conflict',
+        files: r.files ?? null,
+        count: r.count ?? null,
+      });
+    }
+    return { status: 'ok', all: true, count: perSkill.length, skills: perSkill };
   }
 
   // --group 一键装

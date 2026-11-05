@@ -149,7 +149,7 @@ export default {
       cli: ['skill', 'install'],
       http: ['POST', '/api/skill/install'],
       summary:
-        '把随包 skill 装到 ~/.claude/skills；[name] / --group 二选一（都不传 = 默认）',
+        '把随包 skill 装到 ~/.claude/skills；[name] / --group 二选一（都不传 = 默认）；--all 装全部并直接覆盖',
       args: [{ name: 'name', required: false }],
       flags: {
         group: {
@@ -158,17 +158,29 @@ export default {
         },
         to: { type: 'string' },
         force: { type: 'boolean' },
+        all: { type: 'boolean', hint: '装 assets/ 下全部 skill（隐式覆盖，不需要 --force）' },
       },
       run: async (ctx) => {
         const { runInstall } = await import('../../runtime/skill.js');
         return runInstall({
           name: ctx.name,
           group: ctx.group,
+          all: ctx.all,
           to: ctx.to,
           force: ctx.force,
         });
       },
       render: (r) => {
+        // --all：装齐全部（显式字段判别，不走 group 分支）
+        if (r.all) {
+          const lines = [`已装全部 ${r.count} 个 skill：`];
+          for (const s of r.skills) {
+            if (s.conflict) lines.push(`  · ${s.skill}：冲突 ${s.path}`);
+            else if (s.skipped) lines.push(`  · ${s.skill}：已是最新 ${s.path}`);
+            else lines.push(`  · ${s.skill}：${s.replaced ? '已替换' : s.installed ? '已安装' : '完成'} ${s.path}`);
+          }
+          return lines.join('\n');
+        }
         // 单 skill（r.group === null）：与历史形状一致
         if (r.group === null) {
           if (r.skipped) return `已是最新: ${r.path}`;
