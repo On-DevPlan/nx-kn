@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+## [0.4.9] - 2026-12-12 skill 文档对齐实现
+
+### Fixed
+
+- `kn-obsidian-repair-unresolved-links` 的 SKILL.md 与实现对齐：步骤 3 的定位改用 Grep（可选），
+  不再引用 `obsidian read --from/--to`；步骤 4 的 frontmatter 生成去掉 `--spec` 参数；步骤 9 的
+  验证改用 `head -3` 与再跑一次 `scan`。删掉「记下 spec key」那段——实现里已不再按 key 关联规范文档，
+  文档却还在教人传一个不存在的参数。
+
 ## [0.4.8] - 2026-11-05
 
 ### Added
