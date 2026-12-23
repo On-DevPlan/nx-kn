@@ -27,6 +27,7 @@ import { ObsidianRepairAction } from './obsidian-repair.js';
 import { ObsidianScanAction } from './obsidian-scan.js';
 import { ObsidianSetAction } from './obsidian-set.js';
 import { ObsidianSpecAction } from './obsidian-spec.js';
+import { PromptGetAction } from './prompt-get.js';
 
 /** 本模块的全部 action 类（容器按这个顺序建实例）。 */
 export const ACTIONS: readonly (new (deps: Container) => ActionBase)[] = [
@@ -51,6 +52,7 @@ export const ACTIONS: readonly (new (deps: Container) => ActionBase)[] = [
   ObsidianScanAction,
   ObsidianSetAction,
   ObsidianSpecAction,
+  PromptGetAction,
 ];
 
 // 再导出类本身：前端 apiclient 的返回类型从这里 type-only 引用（实现即契约）。
@@ -75,3 +77,4 @@ export { ObsidianRepairAction };
 export { ObsidianScanAction };
 export { ObsidianSetAction };
 export { ObsidianSpecAction };
+export { PromptGetAction };

@@ -114,7 +114,7 @@ nx-kn obsidian spec --doc content                        # 直接输出那份规
 不必安装 skill——SOP 已内嵌进 CLI，随时原样取出：
 
 ```bash
-nx-kn prompt get     # 标准 SOP + 随包 references/scripts 原文，可直接喂给 claude -p
+nx-kn prompt get     # 标准 SOP + references/scripts + 基于知识库根现算的红链/目标/frontmatter/带 cd 脚本
 ```
 
 远程执行只要一条命令：

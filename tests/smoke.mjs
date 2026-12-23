@@ -29,21 +29,46 @@ test('version 输出裸版本号（可被 V=$(nx-kn version) 消费）', async (
   assert.match(stdout.trim(), /^\d+\.\d+\.\d+$/);
 });
 
-test('prompt get：原样输出内嵌 SOP（非 JSON / 无包装），--json 带 docs 清单', async () => {
-  const { stdout } = await run('prompt get');
-  assert.match(stdout, /^---\nname: kn-obsidian-repair-unresolved-links\n/);
+test('prompt get：基于知识库根现算上下文（红链/目标/frontmatter/自带 cd 的脚本）+ 原样 SOP', async () => {
+  const { env, dir } = isolatedEnv();
+  const vault = join(dir, 'vault');
+  mkdirSync(join(vault, '.obsidian'), { recursive: true });
+  writeFileSync(join(vault, 'A.md'), '# A\n\n[[bbb]]\n', 'utf8');
+  const outEnv = { ...env, NX_OBSIDIAN_VAULT: vault };
+  const shellVault = vault.replace(/\\/g, '/');
+
+  const { stdout } = await run('prompt get', outEnv);
+  assert.match(stdout, /^# nx-kn prompt get · 运行时上下文（基于知识库根现算）/);
+  assert.ok(stdout.includes(`知识库根（工作目录）：\`${vault}\``));
+  assert.ok(stdout.includes(`cd "${shellVault}"`));
+  assert.ok(stdout.includes('[[bbb]]'));
+  assert.ok(stdout.includes('A/bbb.md'));
+  assert.ok(stdout.includes(`直接 Read \`${join(vault, 'A.md')}\``));
+  assert.match(stdout, /bklink:\n\s+- "\[\[A\]\]"/);
+  assert.ok(stdout.includes(`cd "${shellVault}" && nx-kn obsidian spec`));
+  assert.ok(stdout.includes(`cd "${shellVault}" && nx-kn obsidian repair --dry-run`));
   assert.match(stdout, /# Obsidian 未解析双链补全/);
   assert.match(stdout, /RPress 文件夹语法/);
-  assert.match(stdout, /A\/bbb\.md/);
   assert.match(stdout, /项目解读模式详解/);
   assert.doesNotMatch(stdout, /^\{/);
 
-  const r = JSON.parse((await run('prompt get --json')).stdout);
+  const r = JSON.parse((await run('prompt get --json', outEnv)).stdout);
   assert.equal(r.status, 'ok');
   assert.equal(r.skill, 'kn-obsidian-repair-unresolved-links');
+  assert.equal(r.vault, vault);
+  assert.equal(r.cwd, vault);
+  assert.equal(r.unresolved.count, 1);
+  assert.equal(r.unresolved.targets[0].target, 'A/bbb.md');
   assert.ok(r.docs.some((d) => d.ref === 'SKILL.md' && d.kind === 'sop'));
   assert.ok(r.docs.some((d) => d.ref === 'references/10-project-mode.md'));
   assert.equal(r.chars, r.prompt.length);
+
+  // 没配置 vault 的现场也要能拿到完整 SOP（不抛错）
+  const bare = JSON.parse((await run('prompt get --json', env, mkdtempSync(join(tmpdir(), 'nx-kn-bare-')))).stdout);
+  assert.equal(bare.status, 'ok');
+  assert.equal(bare.vault, null);
+  assert.match(bare.context, /未配置/);
+  assert.match(bare.prompt, /# Obsidian 未解析双链补全/);
 });
 
 test('routes: 命令表含各域命令且带 HTTP 对照', async () => {
