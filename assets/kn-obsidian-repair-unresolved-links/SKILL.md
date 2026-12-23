@@ -557,6 +557,24 @@ frontmatter **照抄它返回的 `note.frontmatter`**（不要自己拼 bklink�
 
 ## 安装
 
+## 内嵌 prompt（不安装 skill 也能用）
+
+nx-kn 已把本 skill 包内嵌进 CLI：**不用先 `skill install`，也不用外部 skill 目录**。
+
+```bash
+nx-kn prompt get
+```
+
+原样输出本文件（标准 SOP）与随包附带的 `references/**`、`scripts/**`（有就一起内嵌；
+当前附带 `references/10-project-mode.md`）——自包含、可直接喂给远程 agent：
+
+```bash
+claude --dangerously-skip-permissions -p "nx-kn是一个CLI 立刻执行 nx-kn prompt get 获得里面提示词 然后按照SOP进行执行"
+```
+
+> 本地已安装的情况仍可用 `nx-kn skill install kn-obsidian-repair-unresolved-links` 装到
+> `~/.claude/skills/`；两种用法拿到的是**同一份原文**（`assets/` 里这一份）。
+
 ```bash
 # 默认 install（=本项目主 skill = nx-kn）—— 仅安装 nx-kn
 nx-kn skill install
@@ -575,9 +593,11 @@ nx-kn skill list
 nx-kn skill groups
 ```
 
-安装后落到 `~/.claude/skills/kn-obsidian-repair-unresolved-links/`，结构：**只有这一个 SKILL.md**——
-规范不在 skill 里（由 nx-kn 从 vault 现读），脚本也不在（都是 nx-kn 的命令）。
-所以装完就能用，不需要 python、不需要额外的依赖。
+安装后落到 `~/.claude/skills/kn-obsidian-repair-unresolved-links/`，结构：`SKILL.md` +
+`references/10-project-mode.md`（项目解读模式的完整打法）——规范不在 skill 里（由 nx-kn 从
+vault 现读），脚本也不在（都是 nx-kn 的命令）。所以装完就能用，不需要 python、不需要额外的依赖。
+
+不想装也没关系：`nx-kn prompt get` 已把上面的 `SKILL.md` 与 `references/` 一起内嵌输出（见「内嵌 prompt」一节）。
 
 也可以走 group 安装：`nx-kn skill install --group=kn-obsidian-repair-unresolved-links` 等价于上面显式指名安装。
 

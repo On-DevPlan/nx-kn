@@ -9,6 +9,7 @@ import type { z } from 'zod';
 import type {
   BootstrapAction,
   HealthAction,
+  PromptGetAction,
   RoutesAction,
   SkillInstallAction,
   StorePathAction,
@@ -69,6 +70,8 @@ export interface ApiClient {
   bootstrap(): Promise<Awaited<ReturnType<InstanceType<typeof BootstrapAction>['run']>>>;
 /** 自检：存储可读、命令表可生成 */
   health(): Promise<Awaited<ReturnType<InstanceType<typeof HealthAction>['run']>>>;
+/** 原样输出内嵌的 kn-obsidian-repair-unresolved-links 标准 SOP（含 references/** 与 scripts/**），可直接喂给 claude -p 按 SOP 执行 */
+  promptGet(): Promise<Awaited<ReturnType<InstanceType<typeof PromptGetAction>['run']>>>;
 /** 列出 CLI 命令与 HTTP 路由的对照表 */
   routes(): Promise<Awaited<ReturnType<InstanceType<typeof RoutesAction>['run']>>>;
 /** 把随包 skill 装到 ~/.claude/skills；[name] / --group 二选一（都不传 = 默认）；--all 装全部并直接覆盖 */
@@ -160,6 +163,11 @@ export function createApiClient(transport: Transport): ApiClient {
     async health() {
       const path = `/api/health`;
       return (await transport.request("GET", path)) as Awaited<ReturnType<InstanceType<typeof HealthAction>['run']>>;
+    },
+    // action: home.promptGet
+    async promptGet() {
+      const path = `/api/prompt`;
+      return (await transport.request("GET", path)) as Awaited<ReturnType<InstanceType<typeof PromptGetAction>['run']>>;
     },
     // action: home.routes
     async routes() {

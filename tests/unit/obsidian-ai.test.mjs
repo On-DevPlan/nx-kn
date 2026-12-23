@@ -159,6 +159,7 @@ test('obsidian.ai：不传 prompt 时用默认 RPress 修复提示词（带 file
   const r = await aiSvc.ai({ file: 'A.md', link: 'bbb', flagVault: vault });
   assert.equal(r.ok, true);
   assert.match(r.prompt, /kn-obsidian-repair-unresolved-links/);
+  assert.match(r.prompt, /nx-kn prompt get/);
   assert.match(r.prompt, /RPress 文件夹语法/);
   assert.match(r.prompt, /优先处理文件: A\.md/);
   assert.match(r.prompt, /优先处理链接: \[\[bbb\]\]/);

@@ -29,6 +29,23 @@ test('version 输出裸版本号（可被 V=$(nx-kn version) 消费）', async (
   assert.match(stdout.trim(), /^\d+\.\d+\.\d+$/);
 });
 
+test('prompt get：原样输出内嵌 SOP（非 JSON / 无包装），--json 带 docs 清单', async () => {
+  const { stdout } = await run('prompt get');
+  assert.match(stdout, /^---\nname: kn-obsidian-repair-unresolved-links\n/);
+  assert.match(stdout, /# Obsidian 未解析双链补全/);
+  assert.match(stdout, /RPress 文件夹语法/);
+  assert.match(stdout, /A\/bbb\.md/);
+  assert.match(stdout, /项目解读模式详解/);
+  assert.doesNotMatch(stdout, /^\{/);
+
+  const r = JSON.parse((await run('prompt get --json')).stdout);
+  assert.equal(r.status, 'ok');
+  assert.equal(r.skill, 'kn-obsidian-repair-unresolved-links');
+  assert.ok(r.docs.some((d) => d.ref === 'SKILL.md' && d.kind === 'sop'));
+  assert.ok(r.docs.some((d) => d.ref === 'references/10-project-mode.md'));
+  assert.equal(r.chars, r.prompt.length);
+});
+
 test('routes: 命令表含各域命令且带 HTTP 对照', async () => {
   const { stdout } = await run('routes --json');
   const r = JSON.parse(stdout);

@@ -42,7 +42,8 @@ export async function ai({
     parts.push(String(prompt).trim());
   } else {
     parts.push(
-      '请按 kn-obsidian-repair-unresolved-links skill 修复本 vault 的未解析双链。',
+      '请按 kn-obsidian-repair-unresolved-links 的标准 SOP 修复本 vault 的未解析双链。',
+      `先执行 ${APP_NAME} prompt get 取得完整 SOP（自包含，含 references/scripts），再严格按 SOP 执行。`,
       `vault: ${vault || '（未设置）'}`,
     );
     if (file) parts.push(`优先处理文件: ${file}`);

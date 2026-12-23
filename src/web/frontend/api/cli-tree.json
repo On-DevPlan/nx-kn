@@ -136,6 +136,30 @@
       "children": []
     },
     {
+      "name": "prompt",
+      "path": [
+        "prompt"
+      ],
+      "action": null,
+      "children": [
+        {
+          "name": "get",
+          "path": [
+            "prompt",
+            "get"
+          ],
+          "action": {
+            "id": "home.promptGet",
+            "module": "home",
+            "summary": "原样输出内嵌的 kn-obsidian-repair-unresolved-links 标准 SOP（含 references/** 与 scripts/**），可直接喂给 claude -p 按 SOP 执行",
+            "usage": "prompt get",
+            "http": "GET /api/prompt"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
       "name": "routes",
       "path": [
         "routes"

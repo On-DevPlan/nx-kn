@@ -77,6 +77,7 @@ CLI 与 Web 面板共享同一份 action 声明。
 | `nx-kn skill list` | 列出可装的 skill + group（含默认 install 标记；`groups.json` 缺失时降级到目录扫描） |
 | `nx-kn skill groups` | 列出可装的 group（key + skill 名列表 + summary） |
 | `nx-kn skill get [name] [ref]` | 导出 skill 上下文（正文 + 安装状态；不读本机 skill 目录的外部 agent 用它） |
+| `nx-kn prompt get` | 原样输出内嵌的 `kn-obsidian-repair-unresolved-links` 标准 SOP（`SKILL.md` + `references/**` + `scripts/**` 一次内嵌，自包含）；远程 agent 只需「执行 `nx-kn prompt get` 取得提示词并按 SOP 执行」，不必先装 skill |
 | 任何命令 + `--json` | 机器可读输出（agent 模式） |
 | 任何命令 + `--store <path>` | 本次运行覆盖存储路径（测试防污染必用） |
 
@@ -134,6 +135,13 @@ CLI 与 Web 面板共享同一份 action 声明。
 - **RPress 文件夹语法**：`obsidian repair` 按「一篇文档 = 一个文件夹」落盘——
   出处 `日常/如何入门.md` 里的 `[[动画直觉]]` 未解析时，创建 `日常/如何入门/动画直觉.md`。
   `[[a/b]]` 这种带路径的链接按层级展开。先 `--dry-run` 看计划再落盘。
+
+**远程 `claude -p` 直接用内嵌 SOP**（不依赖 ~/.claude/skills）：
+
+```bash
+nx-kn prompt get     # 原样输出 kn-obsidian-repair-unresolved-links 的 SOP + 随附 references/scripts
+claude --dangerously-skip-permissions -p "nx-kn是一个CLI 立刻执行 nx-kn prompt get 获得里面提示词 然后按照SOP进行执行"
+```
 
 **AI 按钮背后是一条命令**：`settings.aiCommand` 存命令模板（`{prompt}` 会被替换成提示词，
 没有占位则追加到末尾；也可以写成 JSON 数组避开引号转义），例如：

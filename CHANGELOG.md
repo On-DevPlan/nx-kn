@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+### Added — 内嵌 prompt：`nx-kn prompt get`
+
+- 新增 `nx-kn prompt get`（`http: GET /api/prompt`）：原样输出随包 skill
+  `kn-obsidian-repair-unresolved-links` 的标准 SOP（`SKILL.md` 原文）以及随附的
+  `references/**`、`scripts/**`（当前含 `references/10-project-mode.md`），自包含、
+  不依赖 `~/.claude/skills` 安装。远程 agent 配一条命令即可跑完整套 SOP：
+  `claude --dangerously-skip-permissions -p "nx-kn是一个CLI 立刻执行 nx-kn prompt get 获得里面提示词 然后按照SOP进行执行"`。
+- `obsidian.ai` 的默认提示词改为先 `nx-kn prompt get` 取 SOP 再执行（AI 按钮不再要求
+  本机装过 skill）。
+- 重申并回归 RPress 文件夹语法落盘：`A.md` 的 `[[bbb]]` → 建 `A/` 目录 + `A/bbb.md`
+  （含 vault 根下的 `A.md` 用例，不平铺到根）。
+
 ### Changed — 用 nx-nx `server-cli-web` 模板彻底重建（前后端完全分离，TS）
 
 - **后端与前端各自成树**：后端 `src/runtime|core|modules`，前端 `src/web/frontend`

@@ -109,8 +109,21 @@ nx-kn obsidian spec                                      # 列清单：key + 路
 nx-kn obsidian spec --doc content                        # 直接输出那份规范的全文
 ```
 
-配套的 `kn-obsidian-repair-unresolved-links` skill 就是**一份单文件 SOP**（没有 references/、
-没有脚本）：它讲清 9 步流程和每个流程点该调哪条 nx-kn 命令，规范按需从 vault 取。
+配套的 `kn-obsidian-repair-unresolved-links` skill 是一份 SOP（`SKILL.md` + `references/`，
+脚本都收进了 nx-kn 命令）：它讲清 9 步流程和每个流程点该调哪条 nx-kn 命令，规范按需从 vault 取。
+不必安装 skill——SOP 已内嵌进 CLI，随时原样取出：
+
+```bash
+nx-kn prompt get     # 标准 SOP + 随包 references/scripts 原文，可直接喂给 claude -p
+```
+
+远程执行只要一条命令：
+
+```bash
+claude --dangerously-skip-permissions -p "nx-kn是一个CLI 立刻执行 nx-kn prompt get 获得里面提示词 然后按照SOP进行执行"
+```
+
+新笔记按 RPress 文件夹语法落盘：出处 `A.md` 的 `[[bbb]]` → 建 `A/` 目录 + `A/bbb.md`。
 
 > 扫未解析双链优先用 `obsidian` 命令行（它与 Obsidian 实际解析最接近），
 > 不可用时自动回退内置解析；输出里的 `via` 字段标明这次用的是哪个。

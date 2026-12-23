@@ -8,6 +8,7 @@ import type { ActionBase } from '../../../runtime/action-base.js';
 import type { Container } from '../../../runtime/container.js';
 import { BootstrapAction } from './bootstrap.js';
 import { HealthAction } from './health.js';
+import { PromptGetAction } from './prompt-get.js';
 import { RoutesAction } from './routes.js';
 import { SkillInstallAction } from './skill-install.js';
 import { SkillGetAction } from './skill-query.js';
@@ -19,6 +20,7 @@ import { StorePathAction } from './store.js';
 export const ACTIONS: readonly (new (deps: Container) => ActionBase)[] = [
   BootstrapAction,
   HealthAction,
+  PromptGetAction,
   RoutesAction,
   SkillInstallAction,
   SkillGetAction,
@@ -30,6 +32,7 @@ export const ACTIONS: readonly (new (deps: Container) => ActionBase)[] = [
 // 再导出类本身：前端 apiclient 的返回类型从这里 type-only 引用（实现即契约）。
 export { BootstrapAction };
 export { HealthAction };
+export { PromptGetAction };
 export { RoutesAction };
 export { SkillInstallAction };
 export { SkillGetAction };

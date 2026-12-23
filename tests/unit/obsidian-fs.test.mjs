@@ -165,6 +165,29 @@ test('repair：A 文档的 [[bbb]] → 建 A/ 目录 + A/bbb.md，修复后红�
   assert.equal(again.unresolved, 0, '目标建好后链接已解析');
 });
 
+test('repair：根下 A.md 的 [[bbb]] → A/ 目录 + A/bbb.md（嵌套目录，不平铺到根）', async () => {
+  tmpData();
+  const vault = fakeVault();
+  writeFileSync(join(vault, 'A.md'), '# A\n\n[[bbb]]\n', 'utf8');
+  const { set } = await import('../../src/modules/obsidian/base.ts');
+  await set({ patch: { vault } });
+
+  const r = await repair.repair({ source: 'A.md' });
+  assert.equal(r.created, 1);
+  assert.equal(r.targets[0].source, 'A.md');
+  assert.equal(r.targets[0].target, 'A/bbb.md');
+  assert.ok(existsSync(join(vault, 'A')), 'A/ 目录必须真的建出来');
+  assert.ok(existsSync(join(vault, 'A', 'bbb.md')));
+  assert.ok(!existsSync(join(vault, 'bbb.md')), '不能平铺到 vault 根');
+  const body = readFileSync(join(vault, 'A', 'bbb.md'), 'utf8');
+  assert.match(body, /^---\n/);
+  assert.match(body, /\[\[A\]\]/, 'bklink 指回根下的出处 A');
+  assert.match(body, /# bbb/);
+
+  const again = await repair.repair({ source: 'A.md' });
+  assert.equal(again.unresolved, 0, '目标建好后 [[bbb]] 已解析');
+});
+
 test('repair：限定 source 时只动对应范围；指定链接不存在要报错', async () => {
   tmpData();
   const vault = fakeVault();
