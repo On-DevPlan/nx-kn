@@ -48,7 +48,7 @@ export async function ai({
     if (file) parts.push(`优先处理文件: ${file}`);
     if (link) parts.push(`优先处理链接: [[${link}]]`);
     parts.push(
-      '步骤：先跑 nx-kn obsidian scan --json 看未解析列表；需要创建时用 nx-kn obsidian repair（RPress 文件夹语法）或按 skill 的 9 步流程；最后用 nx-kn obsidian check 校验。',
+      '步骤：先跑 nx-kn obsidian scan --json 看未解析列表；按本 skill 的 RPress 文件夹语法（出处 A.md → A/<链接>.md）用 nx-kn obsidian repair（先 --dry-run 预演，再落盘）创建，不要平铺到 source 同目录；最后用 nx-kn obsidian check 校验。',
     );
   }
   const promptText = parts.join('\n');

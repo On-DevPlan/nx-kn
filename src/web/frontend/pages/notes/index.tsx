@@ -297,7 +297,7 @@ export default function NotesPage() {
   async function scanLinks() {
     setBusy('scan');
     try {
-      const r = (await client.scan({})) as unknown as ScanResult;
+      const r = (await client.scan({ vault: vault || undefined })) as unknown as ScanResult;
       setScan(r);
       toast(r.count ? `发现 ${r.count} 个未解析双链` : '没有未解析双链');
     } catch (e) {
@@ -385,6 +385,10 @@ export default function NotesPage() {
               setVault(e.target.value);
               setOpen(null);
               setText('');
+              // 换库后上一库的扫描 / 修复 / AI 结果不再对应本库，清掉避免误读
+              setScan(null);
+              setRepairOut('');
+              setAiOut(null);
               void loadTree('', e.target.value);
             }}
           >

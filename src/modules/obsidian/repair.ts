@@ -128,7 +128,7 @@ export async function repair({
     note: dryRun
       ? '预演：未写入任何文件；去掉 --dry-run 才会真正创建'
       : made.length
-        ? '已按 RPress 文件夹语法创建：<源文档名>/<链接>.md'
+        ? '已按 RPress 文件夹语法创建：<源文档名>/<链接>.md（骨架含 frontmatter 与标题，正文可用 AI 补全）'
         : '没有需要创建的目标（全部已存在或没有未解析链接）',
   };
 }

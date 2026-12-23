@@ -30,8 +30,8 @@ description: Obsidian vault 中存在未解析的 `[[]]` 双链，需要补全�
 | **4. frontmatter** | `nx-kn obsidian frontmatter --source … --link …` | 生成合规 YAML 段                       | `---` 包裹的 YAML      |
 | **5. 修文件名**    | 同上（看 `filename` 字段）                         | 人工判断标点要不要改写                 | 最终文件名               |
 | **6. 生成内容**    | （按步骤 0 取到的内容规范）                          | 写深入、不重复的正文                   | 正文                     |
-| **7. 创建**        | Write                                                | 写到 source 同目录                     | 新笔记文件               |
-| **7b. 一键创建（RPress）** | `nx-kn obsidian repair --dry-run` → `repair` | 按「一篇文档 = 一个文件夹」批量落盘：出处 `A.md` → `A/<链接>.md` | 目录 + 笔记 |
+| **7. 创建（RPress）** | Write / `nx-kn obsidian repair --dry-run` → `repair` | 按「一篇文档 = 一个文件夹」落盘：出处 `A.md` → `A/<链接>.md` | 目录 + 笔记 |
+| **7b. 一键批量创建** | `nx-kn obsidian repair --dry-run` → `repair` | 扫全库（或 `--source A.md`）未解析双链，一次建齐目录与笔记 | 目录 + 多篇笔记 |
 | **8. 校验**        | `nx-kn obsidian check --snapshot-before …`        | 确认新笔记没引入新红链                 | passed=true/false        |
 | **9. 验证**        | `head -3` / 再跑一次 `scan`                      | frontmatter 在位、链接消失             | 收尾                     |
 
@@ -96,7 +96,7 @@ nx-kn obsidian get --json
                                                               ↓
                                 6. 生成内容（按内容规范）──────┤
                                                               ↓
-                            7. 创建到 source 同目录 ────────────┘
+                            7. 创建到 <source名>/ 目录（RPress）──┘
                                                               ↓
             8. 双链引用校验（snapshot diff）──┐
                                           ↓
@@ -195,18 +195,25 @@ nx-kn obsidian frontmatter --source 日常/foo.md --link "xxx" --locate
 
 **生成前先在 vault 内搜相关笔记避免重复**：用 `mcp__zvec_grep__zvec_grep_search`（`query` = `{link}` 字面 + 源上下文一句话摘要，`limit` = 10）；MCP 不可用时回退 Grep，关键词从 `{link}` 字面和源上下文提炼 2-4 个组合 OR 检索。
 
-### 7. 创建文件到 source 同目录
+### 7. 创建文件到 RPress 文件夹（`<source名>/<链接>.md`）
 
-**强制规则**：新笔记必须创建在 source 文件所在目录下，绝不放 vault 根。
+**强制规则（RPress 文件夹语法）**：新笔记创建在 **source 文件所在目录下的同名文件夹**里：
+出处 `A.md` 中的 `[[bbb]]` → 建 `A/` 目录 → 写入 `A/bbb.md`。
+`[[bbb]]` 按 basename 解析成功，同时保住「一篇文档 = 一个文件夹」的 RPress 阅读结构。
 
 ```
 ✅ 日常/如何成为一个动画制作工程师.md  (source)
-   → 日常/动画工程师需要养成哪些直觉.md  (新文件)
+   → 日常/如何成为一个动画制作工程师/动画工程师需要养成哪些直觉.md  (新文件)
 
-❌ 根目录/动画工程师需要养成哪些直觉.md  (丢到根目录 = vault 混乱)
+✅ A.md 里的 [[a/b]]（带路径链接：逐段清洗、保留层级）
+   → A/a/b.md
+
+❌ 日常/动画工程师需要养成哪些直觉.md  (平铺在 source 同目录 = 旧写法，别这么干)
 ```
 
-根目录只放 `base-root.md` 这类 vault 入口；具体笔记按 source 目录归属。
+- source 在 vault 根（`A.md`）→ 目标目录就是根下的 `A/`；
+- frontmatter 的 `bklink` 指回 source 的 basename（`nx-kn obsidian frontmatter --source 日常/foo.md --link xxx` 已按此生成）；
+- 批量落盘可直接跑：`nx-kn obsidian repair --dry-run`（预演）→ `nx-kn obsidian repair`（建目录 + 写新笔记、自动 frontmatter，目标已存在则跳过）。
 
 ### 8. 双链引用校验
 
@@ -217,7 +224,7 @@ nx-kn obsidian frontmatter --source 日常/foo.md --link "xxx" --locate
 nx-kn obsidian check --snapshot snapshot.json
 # ... 写新笔记（步骤 6+7） ...
 # 写完后：diff snapshot，识别新文件引入的失败双链
-nx-kn obsidian check --snapshot-before snapshot.json --new-file "日常/动画工程师需要养成哪些直觉.md"
+nx-kn obsidian check --snapshot-before snapshot.json --new-file "日常/如何成为一个动画制作工程师/动画工程师需要养成哪些直觉.md"
 
 # 项目解读场景：两次都带 --project <项目根>，只 check 自己项目目录下的红链
 nx-kn obsidian check --snapshot snapshot.json --project <项目根>
@@ -389,7 +396,7 @@ nx-kn obsidian frontmatter --source {file} --link "{link}" --locate
 - Write 的 content 字符串必须以 === 下方 YAML 块的内容开头（该内容是 --- 包裹的标准 YAML，subagent 直接复制）
 - 注意：YAML 块用 `---` 包裹，不要因为看到 === 就照抄 ===
 - 然后接 # 标题 和正文
-- 文件名 {safe}.md，写入 source 文件同目录（如 source 在 `日常/` 下，则写 `日常/{safe}.md`）
+- 文件名 {safe}.md，写入 `<source 所在目录>/<source 文件名去扩展名>/` 下（RPress 文件夹语法：source 是 `日常/A.md` 就写 `日常/A/{safe}.md`；source 是根下 `A.md` 就写 `A/{safe}.md`）
 - 写完后用 Read 工具读回前 3 行验证 frontmatter 存在
 ```
 
@@ -410,11 +417,11 @@ nx-kn obsidian frontmatter --source {file} --link "{link}" --locate
 2. 分析关键数据：约束条件、偏好 / 厌恶、限制因素、基线能力
 3. 读取问卷规范（步骤 0.2 取到的 `questionnaire` 那一份）获取问卷模式的写作规范
 4. 生成与用户情况匹配的针对性响应
-5. 写入位置：
-   - 如果触发双链是"响应锚点"（如 `[[xxx规划]]`）→ 直接写入该文件（文件在 source 同目录）
-   - 如果触发双链是"新建笔记名"（如 `[[张三的4周计划]]`）→ 在 source 同目录创建独立文件
+5. 写入位置（RPress 文件夹语法：`<source 所在目录>/<source 名>/`）：
+   - 如果触发双链是"响应锚点"（如 `[[xxx规划]]`，已有对应笔记）→ 直接写入解析到的那篇笔记
+   - 如果触发双链是"新建笔记名"（如 `[[张三的4周计划]]`）→ 在 `<source 名>/` 目录下创建 `<source 名>/张三的4周计划.md`（source 是 `日常/A.md` 则写 `日常/A/张三的4周计划.md`）
 
-> ⚠️ 无论是哪种情况，**文件必须放在 source 同目录**，不要丢到 vault 根目录。
+> ⚠️ 无论是哪种情况，新建文件都放在 source 对应的 **`<source名>/` 文件夹**里，不要平铺到 source 同目录，也不要丢到 vault 根目录。
 
 ---
 
@@ -618,7 +625,7 @@ nx-kn skill groups
 
 | 触发场景                                                                                     | 实际后果                                                                                     | 必须怎么做                                                                                                                                                                                                                                        |
 | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `日常/游标方案 跨页如何解决.md` 第 9 行有 `[[你这个文档在解释什么东西]]`——这是读者提问 | 主线程按"伪双链"直接删除 → 读者提问丢失，用户当场拒绝（"这次执行居然不处理反而把双链取消"） | 问句也是有效双链；创建新文件 `你这个文档在解释什么东西.md`，正文围绕读者提问写一篇针对性回答（本文源主题 = 游标跨页方案的 L1→L4 还原论拆解，所以回答点明：本文用还原论拆解了 L1 API → L4 索引布局，解释为什么 keyset 会跳过并发写入的新数据） |
+| `日常/游标方案 跨页如何解决.md` 第 9 行有 `[[你这个文档在解释什么东西]]`——这是读者提问 | 主线程按"伪双链"直接删除 → 读者提问丢失，用户当场拒绝（"这次执行居然不处理反而把双链取消"） | 问句也是有效双链；创建新文件 `日常/游标方案 跨页如何解决/你这个文档在解释什么东西.md`（RPress 文件夹语法），正文围绕读者提问写一篇针对性回答（本文源主题 = 游标跨页方案的 L1→L4 还原论拆解，所以回答点明：本文用还原论拆解了 L1 API → L4 索引布局，解释为什么 keyset 会跳过并发写入的新数据） |
 
 ### 2026-07-09 — 新文件内部双链引用未校验
 
