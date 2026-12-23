@@ -39,6 +39,19 @@ function relTime(at: string | null | undefined): string {
   return `${Math.round(d / 30)} 个月前`;
 }
 
+const SOURCE_LABEL: Record<string, string> = {
+  flag: '--vault 参数',
+  store: 'store 配置',
+  env: '环境变量 NX_OBSIDIAN_VAULT',
+  kb: 'kb 登记库兜底',
+  cwd: '当前目录向上找 .obsidian',
+};
+
+function sourceLabel(source: string | null | undefined): string {
+  if (!source) return '—';
+  return SOURCE_LABEL[source] ? `${SOURCE_LABEL[source]}（${source}）` : source;
+}
+
 type Project = NonNullable<ObsidianProjects['projects']>[number];
 type Stage = null | 'project' | 'export' | 'import' | 'settings';
 
@@ -238,8 +251,11 @@ export default function ObsidianPage() {
 
   if (loadErr) return <div className="empty bad">接口调用失败：{loadErr}</div>;
 
-  const vaultAbs = (cfg?.config as { vault?: string })?.vault || '';
-  const configured = cfg?.configured !== false && Boolean(vaultAbs);
+  // vault 取值以服务端解析结果为准（store → env → kb 登记库 → cwd 上溯），
+  // 不能只看 store 里存的 config.vault：兜底来源生效时 store 里本来就可能为空。
+  const storedVault = (cfg?.config as { vault?: string })?.vault || '';
+  const vaultAbs = cfg?.vault || storedVault;
+  const configured = Boolean(cfg?.configured) && Boolean(vaultAbs);
   const curProject = cur ? projects.find((p) => p.name === cur) || null : null;
 
   return (
@@ -256,7 +272,7 @@ export default function ObsidianPage() {
           </div>
           <div className="kv-row">
             <dt>来源</dt>
-            <dd className="mono">{String(cfg?.source || '—')}</dd>
+            <dd className="mono">{sourceLabel(cfg?.source)}</dd>
           </div>
         </dl>
 
@@ -401,6 +417,9 @@ export default function ObsidianPage() {
                 <div className="stack">
                   <label className="muted">vault 绝对路径</label>
                   <input value={vault} placeholder="D:\\Obsidian Vault" onChange={(e) => setVault(e.target.value)} />
+                  {vaultAbs && vaultAbs !== storedVault && (
+                    <div className="muted">当前生效（来源 {sourceLabel(cfg?.source)}）：{vaultAbs}</div>
+                  )}
                   <div className="colhead">规范文档登记表</div>
                   {docs.map((d, i) => (
                     <div className="toolbar" key={d.key}>
