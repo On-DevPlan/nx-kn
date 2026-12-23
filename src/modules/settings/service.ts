@@ -2,7 +2,7 @@
 import { badInput } from '../../core/errors/index.js';
 import { loadStore, mutateStore } from '../../core/store.js';
 
-export const SETTING_KEYS = ['lang', 'theme'];
+export const SETTING_KEYS = ['lang', 'theme', 'aiCommand'];
 
 export async function get() {
   const store = await loadStore();

@@ -24,17 +24,27 @@ import type {
   KbWatchStatusAction,
 } from '../../../modules/kb/actions/_manifest.generated.js';
 import type {
+  ObsidianAiAction,
   ObsidianAskAction,
+  ObsidianAssetAction,
   ObsidianCheckAction,
+  ObsidianDeleteAction,
   ObsidianExportAction,
   ObsidianFrontmatterAction,
   ObsidianGetAction,
   ObsidianImportAction,
+  ObsidianMkdirAction,
+  ObsidianMoveAction,
+  ObsidianNoteAction,
   ObsidianProjectsAction,
   ObsidianReadAction,
+  ObsidianRepairAction,
   ObsidianScanAction,
   ObsidianSetAction,
   ObsidianSpecAction,
+  ObsidianTreeAction,
+  ObsidianVaultsAction,
+  ObsidianWriteAction,
 } from '../../../modules/obsidian/actions/_manifest.generated.js';
 import type {
   ApiDocAction,
@@ -73,6 +83,22 @@ export interface ApiClient {
   export(input?: z.input<InstanceType<typeof ObsidianExportAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianExportAction>['run']>>>;
 /** 生成新笔记的 frontmatter YAML 段（creatime / tags / bklink，可加 project=<项目根>、--spec <key> 链接规范文档） */
   frontmatter(input: z.input<InstanceType<typeof ObsidianFrontmatterAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianFrontmatterAction>['run']>>>;
+/** 读取附件：HTTP 直接回字节（带正确 content-type），CLI 只给路径与元信息 */
+  asset(input: z.input<InstanceType<typeof ObsidianAssetAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianAssetAction>['run']>>>;
+/** 删除文件或目录（默认移入 .trash；--purge 永久删除） */
+  delete(input: z.input<InstanceType<typeof ObsidianDeleteAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianDeleteAction>['run']>>>;
+/** 创建一个目录（可多级；已存在时如实报 created=false） */
+  mkdir(input: z.input<InstanceType<typeof ObsidianMkdirAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianMkdirAction>['run']>>>;
+/** 改名 / 移动文件或目录（目标已存在时默认拒绝，--overwrite 才覆盖） */
+  move(input: z.input<InstanceType<typeof ObsidianMoveAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianMoveAction>['run']>>>;
+/** 读一篇笔记的全文与 sha256（编辑器用它做乐观锁基准） */
+  note(input: z.input<InstanceType<typeof ObsidianNoteAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianNoteAction>['run']>>>;
+/** 列出一个目录的内容（目录 / 笔记 / 附件 / 其他，带大小与修改时间） */
+  tree(input?: z.input<InstanceType<typeof ObsidianTreeAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianTreeAction>['run']>>>;
+/** 列出可选的 Obsidian 仓库（配置 + 知识库登记库 + 环境变量，标出当前生效的那个） */
+  vaults(input?: z.input<InstanceType<typeof ObsidianVaultsAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianVaultsAction>['run']>>>;
+/** 写入 / 更新一篇笔记（整篇覆盖；带 expectedSha256 时做乐观锁校验） */
+  write(input: z.input<InstanceType<typeof ObsidianWriteAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianWriteAction>['run']>>>;
 /** 读取 obsidian 配置与解析后的路径（vault 来源、规范文档登记表、文档存在性） */
   get(input?: z.input<InstanceType<typeof ObsidianGetAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianGetAction>['run']>>>;
 /** 从 zip 导入项目（以 manifest 为准逐文件校验 sha256；同名项目默认拒绝，--force 覆盖并先整目录备份） */
@@ -81,6 +107,10 @@ export interface ApiClient {
   projects(input?: z.input<InstanceType<typeof ObsidianProjectsAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianProjectsAction>['run']>>>;
 /** 读一篇 vault 笔记的内容（走与 scan 同一条解码链，GBK/BOM 免乱码；--from/--to 取行区间） */
   read(input: z.input<InstanceType<typeof ObsidianReadAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianReadAction>['run']>>>;
+/** 按 settings.aiCommand 起一个 AI 子进程执行修复（如 claude -p {prompt}）；返回命令、退出码与输出摘录 */
+  ai(input?: z.input<InstanceType<typeof ObsidianAiAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianAiAction>['run']>>>;
+/** 按 RPress 文件夹语法补全未解析双链：出处 A 文档 → 建 A/ 目录 → 写 A/<链接>.md（自动 frontmatter） */
+  repair(input?: z.input<InstanceType<typeof ObsidianRepairAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianRepairAction>['run']>>>;
 /** 扫未解析双链（--project <项目根> 时只扫该项目的目录，多项目并发互不干扰；不带则扫全库） */
   scan(input?: z.input<InstanceType<typeof ObsidianScanAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianScanAction>['run']>>>;
 /** 写入 obsidian 配置（vault=<绝对路径> / docs.<key>=<相对vault根的路径>，可多个；空值=注销该登记项；白名单外的键被拒绝） */
@@ -184,6 +214,78 @@ export function createApiClient(transport: Transport): ApiClient {
       if (query) path += (path.includes('?')) ? '&' + query : '?' + query;
       return (await transport.request("GET", path)) as Awaited<ReturnType<InstanceType<typeof ObsidianFrontmatterAction>['run']>>;
     },
+    // action: obsidian.asset
+    async asset(input: z.input<InstanceType<typeof ObsidianAssetAction>['_input']>) {
+      const inp = input ?? ({} as z.input<InstanceType<typeof ObsidianAssetAction>['_input']>);
+      let path = `/api/obsidian/asset`;
+      const q = new URLSearchParams();
+      if (inp["file"] !== undefined) q.set("file", String(inp["file"]));
+      if (inp["vault"] !== undefined) q.set("vault", String(inp["vault"]));
+      const query = q.toString();
+      if (query) path += (path.includes('?')) ? '&' + query : '?' + query;
+      return (await transport.request("GET", path)) as Awaited<ReturnType<InstanceType<typeof ObsidianAssetAction>['run']>>;
+    },
+    // action: obsidian.delete
+    async delete(input: z.input<InstanceType<typeof ObsidianDeleteAction>['_input']>) {
+      const inp = input ?? ({} as z.input<InstanceType<typeof ObsidianDeleteAction>['_input']>);
+      const path = `/api/obsidian/delete`;
+      const body = { "path": inp["path"], "purge": inp["purge"], "vault": inp["vault"] };
+      return (await transport.request("POST", path, body)) as Awaited<ReturnType<InstanceType<typeof ObsidianDeleteAction>['run']>>;
+    },
+    // action: obsidian.mkdir
+    async mkdir(input: z.input<InstanceType<typeof ObsidianMkdirAction>['_input']>) {
+      const inp = input ?? ({} as z.input<InstanceType<typeof ObsidianMkdirAction>['_input']>);
+      const path = `/api/obsidian/mkdir`;
+      const body = { "dir": inp["dir"], "vault": inp["vault"] };
+      return (await transport.request("POST", path, body)) as Awaited<ReturnType<InstanceType<typeof ObsidianMkdirAction>['run']>>;
+    },
+    // action: obsidian.move
+    async move(input: z.input<InstanceType<typeof ObsidianMoveAction>['_input']>) {
+      const inp = input ?? ({} as z.input<InstanceType<typeof ObsidianMoveAction>['_input']>);
+      const path = `/api/obsidian/move`;
+      const body = { "from": inp["from"], "to": inp["to"], "overwrite": inp["overwrite"], "vault": inp["vault"] };
+      return (await transport.request("POST", path, body)) as Awaited<ReturnType<InstanceType<typeof ObsidianMoveAction>['run']>>;
+    },
+    // action: obsidian.note
+    async note(input: z.input<InstanceType<typeof ObsidianNoteAction>['_input']>) {
+      const inp = input ?? ({} as z.input<InstanceType<typeof ObsidianNoteAction>['_input']>);
+      let path = `/api/obsidian/note`;
+      const q = new URLSearchParams();
+      if (inp["file"] !== undefined) q.set("file", String(inp["file"]));
+      if (inp["vault"] !== undefined) q.set("vault", String(inp["vault"]));
+      const query = q.toString();
+      if (query) path += (path.includes('?')) ? '&' + query : '?' + query;
+      return (await transport.request("GET", path)) as Awaited<ReturnType<InstanceType<typeof ObsidianNoteAction>['run']>>;
+    },
+    // action: obsidian.tree
+    async tree(input?: z.input<InstanceType<typeof ObsidianTreeAction>['_input']>) {
+      const inp = input ?? ({} as z.input<InstanceType<typeof ObsidianTreeAction>['_input']>);
+      let path = `/api/obsidian/tree`;
+      const q = new URLSearchParams();
+      if (inp["dir"] !== undefined) q.set("dir", String(inp["dir"]));
+      if (inp["all"] !== undefined) q.set("all", String(inp["all"]));
+      if (inp["vault"] !== undefined) q.set("vault", String(inp["vault"]));
+      const query = q.toString();
+      if (query) path += (path.includes('?')) ? '&' + query : '?' + query;
+      return (await transport.request("GET", path)) as Awaited<ReturnType<InstanceType<typeof ObsidianTreeAction>['run']>>;
+    },
+    // action: obsidian.vaults
+    async vaults(input?: z.input<InstanceType<typeof ObsidianVaultsAction>['_input']>) {
+      const inp = input ?? ({} as z.input<InstanceType<typeof ObsidianVaultsAction>['_input']>);
+      let path = `/api/obsidian/vaults`;
+      const q = new URLSearchParams();
+      if (inp["vault"] !== undefined) q.set("vault", String(inp["vault"]));
+      const query = q.toString();
+      if (query) path += (path.includes('?')) ? '&' + query : '?' + query;
+      return (await transport.request("GET", path)) as Awaited<ReturnType<InstanceType<typeof ObsidianVaultsAction>['run']>>;
+    },
+    // action: obsidian.write
+    async write(input: z.input<InstanceType<typeof ObsidianWriteAction>['_input']>) {
+      const inp = input ?? ({} as z.input<InstanceType<typeof ObsidianWriteAction>['_input']>);
+      const path = `/api/obsidian/note`;
+      const body = { "file": inp["file"], "content": inp["content"], "expectedSha256": inp["expectedSha256"], "vault": inp["vault"] };
+      return (await transport.request("POST", path, body)) as Awaited<ReturnType<InstanceType<typeof ObsidianWriteAction>['run']>>;
+    },
     // action: obsidian.get
     async get(input?: z.input<InstanceType<typeof ObsidianGetAction>['_input']>) {
       const inp = input ?? ({} as z.input<InstanceType<typeof ObsidianGetAction>['_input']>);
@@ -224,6 +326,20 @@ export function createApiClient(transport: Transport): ApiClient {
       if (query) path += (path.includes('?')) ? '&' + query : '?' + query;
       return (await transport.request("GET", path)) as Awaited<ReturnType<InstanceType<typeof ObsidianReadAction>['run']>>;
     },
+    // action: obsidian.ai
+    async ai(input?: z.input<InstanceType<typeof ObsidianAiAction>['_input']>) {
+      const inp = input ?? ({} as z.input<InstanceType<typeof ObsidianAiAction>['_input']>);
+      const path = `/api/obsidian/ai`;
+      const body = { "prompt": inp["prompt"], "file": inp["file"], "link": inp["link"], "timeout": inp["timeout"], "vault": inp["vault"] };
+      return (await transport.request("POST", path, body)) as Awaited<ReturnType<InstanceType<typeof ObsidianAiAction>['run']>>;
+    },
+    // action: obsidian.repair
+    async repair(input?: z.input<InstanceType<typeof ObsidianRepairAction>['_input']>) {
+      const inp = input ?? ({} as z.input<InstanceType<typeof ObsidianRepairAction>['_input']>);
+      const path = `/api/obsidian/repair`;
+      const body = { "link": inp["link"], "source": inp["source"], "dry-run": inp["dry-run"], "vault": inp["vault"] };
+      return (await transport.request("POST", path, body)) as Awaited<ReturnType<InstanceType<typeof ObsidianRepairAction>['run']>>;
+    },
     // action: obsidian.scan
     async scan(input?: z.input<InstanceType<typeof ObsidianScanAction>['_input']>) {
       const inp = input ?? ({} as z.input<InstanceType<typeof ObsidianScanAction>['_input']>);
@@ -258,7 +374,7 @@ export function createApiClient(transport: Transport): ApiClient {
     async settingsSet(input?: z.input<InstanceType<typeof SetSettingsAction>['_input']>) {
       const inp = input ?? ({} as z.input<InstanceType<typeof SetSettingsAction>['_input']>);
       const path = `/api/settings`;
-      const body = { "pairs": inp["pairs"], "lang": inp["lang"], "theme": inp["theme"] };
+      const body = { "pairs": inp["pairs"], "lang": inp["lang"], "theme": inp["theme"], "aiCommand": inp["aiCommand"] };
       return (await transport.request("POST", path, body)) as Awaited<ReturnType<InstanceType<typeof SetSettingsAction>['run']>>;
     },
     // action: kb.add

@@ -1,7 +1,7 @@
 {
   "app": "nx-kn",
   "version": "0.4.9",
-  "hash": "ca0dbcc4aa0a8673",
+  "hash": "d71638d59c52b0e9",
   "actions": [
     {
       "id": "kb.query",
@@ -210,6 +210,1038 @@
       "summary": "混合检索（zg 可用时精确 + 关键词 + 语义；zg 不可用时自动回退内置关键词），跨库按分合并"
     },
     {
+      "id": "obsidian.ai",
+      "cli": [
+        [
+          "obsidian",
+          "ai"
+        ]
+      ],
+      "http": "POST /api/obsidian/ai",
+      "input": [
+        {
+          "name": "prompt",
+          "kind": "string",
+          "positional": false,
+          "required": false,
+          "desc": "自定义提示词（缺省 = 按 repair skill 生成一段修复指令）"
+        },
+        {
+          "name": "file",
+          "kind": "string",
+          "positional": false,
+          "required": false,
+          "desc": "优先处理的笔记路径（相对 vault 根）"
+        },
+        {
+          "name": "link",
+          "kind": "string",
+          "positional": false,
+          "required": false,
+          "desc": "优先处理的未解析双链"
+        },
+        {
+          "name": "timeout",
+          "kind": "number",
+          "positional": false,
+          "required": false,
+          "desc": "超时秒数（默认 600，上限 3600）"
+        },
+        {
+          "name": "vault",
+          "kind": "string",
+          "positional": false,
+          "required": false,
+          "desc": "vault 绝对路径（覆盖配置）"
+        }
+      ],
+      "output": {
+        "k": "model",
+        "name": "ObsidianAiOutput",
+        "fields": [
+          {
+            "name": "status",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "configured",
+            "required": true,
+            "type": {
+              "k": "bool"
+            }
+          },
+          {
+            "name": "vault",
+            "required": false,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "command",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "exitCode",
+            "required": true,
+            "type": {
+              "k": "number"
+            }
+          },
+          {
+            "name": "ok",
+            "required": true,
+            "type": {
+              "k": "bool"
+            }
+          },
+          {
+            "name": "elapsedMs",
+            "required": true,
+            "type": {
+              "k": "number"
+            }
+          },
+          {
+            "name": "stdout",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "stderr",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "error",
+            "required": false,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "prompt",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          }
+        ]
+      },
+      "summary": "按 settings.aiCommand 起一个 AI 子进程执行修复（如 claude -p {prompt}）；返回命令、退出码与输出摘录"
+    },
+    {
+      "id": "obsidian.delete",
+      "cli": [
+        [
+          "obsidian",
+          "delete"
+        ],
+        [
+          "obsidian",
+          "rm"
+        ]
+      ],
+      "http": "POST /api/obsidian/delete",
+      "input": [
+        {
+          "name": "path",
+          "kind": "string",
+          "positional": true,
+          "required": true,
+          "desc": "要删除的文件或目录（相对 vault 根）"
+        },
+        {
+          "name": "purge",
+          "kind": "boolean",
+          "positional": false,
+          "required": false,
+          "desc": "永久删除（默认移入 vault 的 .trash，可在 Obsidian 里撤销）"
+        },
+        {
+          "name": "vault",
+          "kind": "string",
+          "positional": false,
+          "required": false,
+          "desc": "vault 绝对路径（覆盖配置）"
+        }
+      ],
+      "output": {
+        "k": "model",
+        "name": "ObsidianDeleteOutput",
+        "fields": [
+          {
+            "name": "status",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "configured",
+            "required": true,
+            "type": {
+              "k": "bool"
+            }
+          },
+          {
+            "name": "vault",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "path",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "trashed",
+            "required": false,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "deleted",
+            "required": true,
+            "type": {
+              "k": "bool"
+            }
+          }
+        ]
+      },
+      "summary": "删除文件或目录（默认移入 .trash；--purge 永久删除）"
+    },
+    {
+      "id": "obsidian.mkdir",
+      "cli": [
+        [
+          "obsidian",
+          "mkdir"
+        ]
+      ],
+      "http": "POST /api/obsidian/mkdir",
+      "input": [
+        {
+          "name": "dir",
+          "kind": "string",
+          "positional": true,
+          "required": true,
+          "desc": "要创建的目录（相对 vault 根，可多级）"
+        },
+        {
+          "name": "vault",
+          "kind": "string",
+          "positional": false,
+          "required": false,
+          "desc": "vault 绝对路径（覆盖配置）"
+        }
+      ],
+      "output": {
+        "k": "model",
+        "name": "ObsidianMkdirOutput",
+        "fields": [
+          {
+            "name": "status",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "configured",
+            "required": true,
+            "type": {
+              "k": "bool"
+            }
+          },
+          {
+            "name": "vault",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "dir",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "path",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "created",
+            "required": true,
+            "type": {
+              "k": "bool"
+            }
+          }
+        ]
+      },
+      "summary": "创建一个目录（可多级；已存在时如实报 created=false）"
+    },
+    {
+      "id": "obsidian.move",
+      "cli": [
+        [
+          "obsidian",
+          "move"
+        ]
+      ],
+      "http": "POST /api/obsidian/move",
+      "input": [
+        {
+          "name": "from",
+          "kind": "string",
+          "positional": true,
+          "required": true,
+          "desc": "原路径（相对 vault 根；文件或目录）"
+        },
+        {
+          "name": "to",
+          "kind": "string",
+          "positional": true,
+          "required": true,
+          "desc": "目标路径（相对 vault 根；改名 / 移动都走它）"
+        },
+        {
+          "name": "overwrite",
+          "kind": "boolean",
+          "positional": false,
+          "required": false,
+          "desc": "目标已存在时覆盖（默认拒绝，避免误删）"
+        },
+        {
+          "name": "vault",
+          "kind": "string",
+          "positional": false,
+          "required": false,
+          "desc": "vault 绝对路径（覆盖配置）"
+        }
+      ],
+      "output": {
+        "k": "model",
+        "name": "ObsidianMoveOutput",
+        "fields": [
+          {
+            "name": "status",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "configured",
+            "required": true,
+            "type": {
+              "k": "bool"
+            }
+          },
+          {
+            "name": "vault",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "replaced",
+            "required": true,
+            "type": {
+              "k": "bool"
+            }
+          }
+        ]
+      },
+      "summary": "改名 / 移动文件或目录（目标已存在时默认拒绝，--overwrite 才覆盖）"
+    },
+    {
+      "id": "obsidian.note",
+      "cli": [
+        [
+          "obsidian",
+          "note"
+        ]
+      ],
+      "http": "GET /api/obsidian/note",
+      "input": [
+        {
+          "name": "file",
+          "kind": "string",
+          "positional": true,
+          "required": true,
+          "desc": "笔记路径（相对 vault 根，必须以 .md 结尾）"
+        },
+        {
+          "name": "vault",
+          "kind": "string",
+          "positional": false,
+          "required": false,
+          "desc": "vault 绝对路径（覆盖配置）"
+        }
+      ],
+      "output": {
+        "k": "model",
+        "name": "ObsidianNoteOutput",
+        "fields": [
+          {
+            "name": "status",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "configured",
+            "required": true,
+            "type": {
+              "k": "bool"
+            }
+          },
+          {
+            "name": "vault",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "file",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "path",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "total",
+            "required": true,
+            "type": {
+              "k": "number"
+            }
+          },
+          {
+            "name": "bytes",
+            "required": true,
+            "type": {
+              "k": "number"
+            }
+          },
+          {
+            "name": "content",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "sha256",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          }
+        ]
+      },
+      "summary": "读一篇笔记的全文与 sha256（编辑器用它做乐观锁基准）"
+    },
+    {
+      "id": "obsidian.repair",
+      "cli": [
+        [
+          "obsidian",
+          "repair"
+        ]
+      ],
+      "http": "POST /api/obsidian/repair",
+      "input": [
+        {
+          "name": "link",
+          "kind": "string",
+          "positional": true,
+          "required": false,
+          "desc": "只修这一个未解析双链（缺省 = 全部）"
+        },
+        {
+          "name": "source",
+          "kind": "string",
+          "positional": false,
+          "required": false,
+          "desc": "只在出自这个文件的链接里修（相对 vault 根）"
+        },
+        {
+          "name": "dry-run",
+          "kind": "boolean",
+          "positional": false,
+          "required": false,
+          "desc": "只预演，不写任何文件"
+        },
+        {
+          "name": "vault",
+          "kind": "string",
+          "positional": false,
+          "required": false,
+          "desc": "vault 绝对路径（覆盖配置）"
+        }
+      ],
+      "output": {
+        "k": "model",
+        "name": "ObsidianRepairOutput",
+        "fields": [
+          {
+            "name": "status",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "configured",
+            "required": true,
+            "type": {
+              "k": "bool"
+            }
+          },
+          {
+            "name": "vault",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "dryRun",
+            "required": true,
+            "type": {
+              "k": "bool"
+            }
+          },
+          {
+            "name": "unresolved",
+            "required": true,
+            "type": {
+              "k": "number"
+            }
+          },
+          {
+            "name": "count",
+            "required": true,
+            "type": {
+              "k": "number"
+            }
+          },
+          {
+            "name": "created",
+            "required": true,
+            "type": {
+              "k": "number"
+            }
+          },
+          {
+            "name": "planned",
+            "required": true,
+            "type": {
+              "k": "number"
+            }
+          },
+          {
+            "name": "targets",
+            "required": true,
+            "type": {
+              "k": "list",
+              "of": {
+                "k": "model",
+                "name": "ObsidianRepairTarget",
+                "fields": [
+                  {
+                    "name": "link",
+                    "required": true,
+                    "type": {
+                      "k": "string"
+                    }
+                  },
+                  {
+                    "name": "source",
+                    "required": true,
+                    "type": {
+                      "k": "string"
+                    }
+                  },
+                  {
+                    "name": "target",
+                    "required": true,
+                    "type": {
+                      "k": "string"
+                    }
+                  },
+                  {
+                    "name": "created",
+                    "required": true,
+                    "type": {
+                      "k": "bool"
+                    }
+                  },
+                  {
+                    "name": "reason",
+                    "required": false,
+                    "type": {
+                      "k": "string"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "name": "skipped",
+            "required": true,
+            "type": {
+              "k": "list",
+              "of": {
+                "k": "model",
+                "name": "ObsidianRepairSkipped",
+                "fields": [
+                  {
+                    "name": "link",
+                    "required": true,
+                    "type": {
+                      "k": "string"
+                    }
+                  },
+                  {
+                    "name": "source",
+                    "required": true,
+                    "type": {
+                      "k": "string"
+                    }
+                  },
+                  {
+                    "name": "target",
+                    "required": true,
+                    "type": {
+                      "k": "string"
+                    }
+                  },
+                  {
+                    "name": "created",
+                    "required": true,
+                    "type": {
+                      "k": "bool"
+                    }
+                  },
+                  {
+                    "name": "reason",
+                    "required": false,
+                    "type": {
+                      "k": "string"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "name": "note",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          }
+        ]
+      },
+      "summary": "按 RPress 文件夹语法补全未解析双链：出处 A 文档 → 建 A/ 目录 → 写 A/<链接>.md（自动 frontmatter）"
+    },
+    {
+      "id": "obsidian.tree",
+      "cli": [
+        [
+          "obsidian",
+          "tree"
+        ]
+      ],
+      "http": "GET /api/obsidian/tree",
+      "input": [
+        {
+          "name": "dir",
+          "kind": "string",
+          "positional": false,
+          "required": false,
+          "desc": "要列出的目录（相对 vault 根；缺省 = 根）"
+        },
+        {
+          "name": "all",
+          "kind": "boolean",
+          "positional": false,
+          "required": false,
+          "desc": "连隐藏文件一起列（.obsidian / .trash / .git 仍整棵跳过）"
+        },
+        {
+          "name": "vault",
+          "kind": "string",
+          "positional": false,
+          "required": false,
+          "desc": "vault 绝对路径（覆盖配置）"
+        }
+      ],
+      "output": {
+        "k": "model",
+        "name": "ObsidianTreeOutput",
+        "fields": [
+          {
+            "name": "status",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "configured",
+            "required": true,
+            "type": {
+              "k": "bool"
+            }
+          },
+          {
+            "name": "vault",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "dir",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "count",
+            "required": true,
+            "type": {
+              "k": "number"
+            }
+          },
+          {
+            "name": "entries",
+            "required": true,
+            "type": {
+              "k": "list",
+              "of": {
+                "k": "model",
+                "name": "ObsidianTreeEntrie",
+                "fields": [
+                  {
+                    "name": "name",
+                    "required": true,
+                    "type": {
+                      "k": "string"
+                    }
+                  },
+                  {
+                    "name": "path",
+                    "required": true,
+                    "type": {
+                      "k": "string"
+                    }
+                  },
+                  {
+                    "name": "kind",
+                    "required": true,
+                    "type": {
+                      "k": "string"
+                    }
+                  },
+                  {
+                    "name": "ext",
+                    "required": true,
+                    "type": {
+                      "k": "string"
+                    }
+                  },
+                  {
+                    "name": "size",
+                    "required": false,
+                    "type": {
+                      "k": "number"
+                    }
+                  },
+                  {
+                    "name": "mtime",
+                    "required": false,
+                    "type": {
+                      "k": "string"
+                    }
+                  },
+                  {
+                    "name": "childCount",
+                    "required": false,
+                    "type": {
+                      "k": "number"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "summary": "列出一个目录的内容（目录 / 笔记 / 附件 / 其他，带大小与修改时间）"
+    },
+    {
+      "id": "obsidian.vaults",
+      "cli": [
+        [
+          "obsidian",
+          "vaults"
+        ]
+      ],
+      "http": "GET /api/obsidian/vaults",
+      "input": [
+        {
+          "name": "vault",
+          "kind": "string",
+          "positional": false,
+          "required": false,
+          "desc": "vault 绝对路径（覆盖配置）"
+        }
+      ],
+      "output": {
+        "k": "model",
+        "name": "ObsidianVaultsOutput",
+        "fields": [
+          {
+            "name": "status",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "configured",
+            "required": true,
+            "type": {
+              "k": "bool"
+            }
+          },
+          {
+            "name": "vault",
+            "required": false,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "count",
+            "required": true,
+            "type": {
+              "k": "number"
+            }
+          },
+          {
+            "name": "vaults",
+            "required": true,
+            "type": {
+              "k": "list",
+              "of": {
+                "k": "model",
+                "name": "ObsidianVaultsVault",
+                "fields": [
+                  {
+                    "name": "path",
+                    "required": true,
+                    "type": {
+                      "k": "string"
+                    }
+                  },
+                  {
+                    "name": "name",
+                    "required": true,
+                    "type": {
+                      "k": "string"
+                    }
+                  },
+                  {
+                    "name": "source",
+                    "required": true,
+                    "type": {
+                      "k": "string"
+                    }
+                  },
+                  {
+                    "name": "isObsidian",
+                    "required": true,
+                    "type": {
+                      "k": "bool"
+                    }
+                  },
+                  {
+                    "name": "current",
+                    "required": true,
+                    "type": {
+                      "k": "bool"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "summary": "列出可选的 Obsidian 仓库（配置 + 知识库登记库 + 环境变量，标出当前生效的那个）"
+    },
+    {
+      "id": "obsidian.write",
+      "cli": [
+        [
+          "obsidian",
+          "write"
+        ]
+      ],
+      "http": "POST /api/obsidian/note",
+      "input": [
+        {
+          "name": "file",
+          "kind": "string",
+          "positional": true,
+          "required": true,
+          "desc": "笔记路径（相对 vault 根，必须以 .md 结尾）"
+        },
+        {
+          "name": "content",
+          "kind": "string",
+          "positional": false,
+          "required": true,
+          "desc": "笔记全文（覆盖写；新建时即初始内容）"
+        },
+        {
+          "name": "expectedSha256",
+          "kind": "string",
+          "positional": false,
+          "required": false,
+          "desc": "乐观锁：传读取时的 sha256；与磁盘不一致时拒绝写入（防止覆盖别人的改动）"
+        },
+        {
+          "name": "vault",
+          "kind": "string",
+          "positional": false,
+          "required": false,
+          "desc": "vault 绝对路径（覆盖配置）"
+        }
+      ],
+      "output": {
+        "k": "model",
+        "name": "ObsidianWriteOutput",
+        "fields": [
+          {
+            "name": "status",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "configured",
+            "required": true,
+            "type": {
+              "k": "bool"
+            }
+          },
+          {
+            "name": "vault",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "file",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "path",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "created",
+            "required": true,
+            "type": {
+              "k": "bool"
+            }
+          },
+          {
+            "name": "bytes",
+            "required": true,
+            "type": {
+              "k": "number"
+            }
+          },
+          {
+            "name": "sha256",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "total",
+            "required": true,
+            "type": {
+              "k": "number"
+            }
+          }
+        ]
+      },
+      "summary": "写入 / 更新一篇笔记（整篇覆盖；带 expectedSha256 时做乐观锁校验）"
+    },
+    {
       "id": "settings.get",
       "cli": [
         [
@@ -274,6 +1306,13 @@
           "positional": false,
           "required": false,
           "desc": "主题设置（HTTP 裸键）"
+        },
+        {
+          "name": "aiCommand",
+          "kind": "string",
+          "positional": false,
+          "required": false,
+          "desc": "AI 命令模板（如 claude -p {prompt}；{prompt} 会替换成提示词，缺占位则追加到末尾）"
         }
       ],
       "output": {

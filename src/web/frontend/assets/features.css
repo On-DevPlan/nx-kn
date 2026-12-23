@@ -50,3 +50,29 @@
 /* 「隐藏」与分组同构，只是语气更弱：它是"不显示"的容器 */
 .nav-hidden .colhead { color: var(--mid); }
 .nav-hidden .row .name { color: var(--mid); }
+
+/* ---- 笔记编辑页：左树右编辑器 ---- */
+.notes-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 38%) 1fr;
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .notes-grid { grid-template-columns: 1fr; }
+}
+.note-list { display: flex; flex-direction: column; }
+.note-editor {
+  display: block;
+  width: 100%;
+  min-height: 460px;
+  border: 0;
+  border-top: var(--border);
+  padding: 12px;
+  font: 13px/1.65 ui-monospace, Consolas, monospace;
+  background: var(--paper);
+  color: var(--ink);
+  resize: vertical;
+}
+.note-editor:focus { outline: none; box-shadow: var(--shadow-relief-inset); }
+.asset-preview img { max-width: 100%; border: var(--border); border-radius: 4px; }

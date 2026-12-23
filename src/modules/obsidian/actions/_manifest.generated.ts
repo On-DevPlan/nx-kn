@@ -10,10 +10,20 @@ import { ObsidianAskAction } from './obsidian-ask.js';
 import { ObsidianCheckAction } from './obsidian-check.js';
 import { ObsidianExportAction } from './obsidian-export.js';
 import { ObsidianFrontmatterAction } from './obsidian-frontmatter.js';
+import { ObsidianAssetAction } from './obsidian-fs.js';
+import { ObsidianDeleteAction } from './obsidian-fs.js';
+import { ObsidianMkdirAction } from './obsidian-fs.js';
+import { ObsidianMoveAction } from './obsidian-fs.js';
+import { ObsidianNoteAction } from './obsidian-fs.js';
+import { ObsidianTreeAction } from './obsidian-fs.js';
+import { ObsidianVaultsAction } from './obsidian-fs.js';
+import { ObsidianWriteAction } from './obsidian-fs.js';
 import { ObsidianGetAction } from './obsidian-get.js';
 import { ObsidianImportAction } from './obsidian-import.js';
 import { ObsidianProjectsAction } from './obsidian-projects.js';
 import { ObsidianReadAction } from './obsidian-read.js';
+import { ObsidianAiAction } from './obsidian-repair.js';
+import { ObsidianRepairAction } from './obsidian-repair.js';
 import { ObsidianScanAction } from './obsidian-scan.js';
 import { ObsidianSetAction } from './obsidian-set.js';
 import { ObsidianSpecAction } from './obsidian-spec.js';
@@ -24,10 +34,20 @@ export const ACTIONS: readonly (new (deps: Container) => ActionBase)[] = [
   ObsidianCheckAction,
   ObsidianExportAction,
   ObsidianFrontmatterAction,
+  ObsidianAssetAction,
+  ObsidianDeleteAction,
+  ObsidianMkdirAction,
+  ObsidianMoveAction,
+  ObsidianNoteAction,
+  ObsidianTreeAction,
+  ObsidianVaultsAction,
+  ObsidianWriteAction,
   ObsidianGetAction,
   ObsidianImportAction,
   ObsidianProjectsAction,
   ObsidianReadAction,
+  ObsidianAiAction,
+  ObsidianRepairAction,
   ObsidianScanAction,
   ObsidianSetAction,
   ObsidianSpecAction,
@@ -38,10 +58,20 @@ export { ObsidianAskAction };
 export { ObsidianCheckAction };
 export { ObsidianExportAction };
 export { ObsidianFrontmatterAction };
+export { ObsidianAssetAction };
+export { ObsidianDeleteAction };
+export { ObsidianMkdirAction };
+export { ObsidianMoveAction };
+export { ObsidianNoteAction };
+export { ObsidianTreeAction };
+export { ObsidianVaultsAction };
+export { ObsidianWriteAction };
 export { ObsidianGetAction };
 export { ObsidianImportAction };
 export { ObsidianProjectsAction };
 export { ObsidianReadAction };
+export { ObsidianAiAction };
+export { ObsidianRepairAction };
 export { ObsidianScanAction };
 export { ObsidianSetAction };
 export { ObsidianSpecAction };

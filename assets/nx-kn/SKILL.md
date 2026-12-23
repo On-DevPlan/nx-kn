@@ -59,6 +59,16 @@ CLI 与 Web 面板共享同一份 action 声明。
 | `nx-kn obsidian export --name <项目名>[,<名>…] [--out <zip>]` | 把一个或多个项目导出成 zip（`--all` 导出全部，与 `--name` 互斥）。包里是 `manifest.json` + `projects/<名>/…`：项目名 / `project` 绑定 / 逐文件 sha256；**不含 zg 索引**（它绑死绝对路径与 embedding 维度）。`--out` 是「写到哪」：给了就落盘（相对路径按当前工作目录解析）；**CLI 不给就落在当前目录**，名字 `kn-<项目\|all>-<时间戳>.zip`，命令会打出完整路径（同名已存在时加 `-2` 后缀，不覆盖既有包）；**面板里留空 = 包直接回给浏览器下载**（同一个命名规则） |
 | `nx-kn obsidian import --file <zip> [--force] [--dry-run] [--project-path <绝对路径>]` | 从 zip 导入项目到当前 vault。以 manifest 为准逐文件校验 sha256，包内多余条目忽略；同名项目**默认拒绝**，`--force` 覆盖并先整目录备份到数据目录 `backup/`；`--project-path` 只改写 Base 的 `project:` 绑定（换机器迁移用，目录必须存在）；`--dry-run` 只规划不写盘。校验全部通过才动盘，导入后索引要重建（`kb index`）。面板支持**拖拽 zip**：浏览器只交得出字节拿不到路径，路由层把它落成临时文件后走同一条导入逻辑，请求结束即删；回显的是原始文件名，不是临时路径 |
 | `nx-kn obsidian read --file <相对路径> [--from N] [--to N]` | 读一篇 vault 笔记的内容（与 scan 同一条解码链，GBK/BOM 免乱码；行区间 1 起含端点，行号可直接用于「文件:行号」引用；越界/非整数报错不 clamp） |
+| `nx-kn obsidian vaults [--vault P]` | 列出可选的 Obsidian 仓库（store 配置 + kb 登记库 + 环境变量，`*` 标出当前生效的那个） |
+| `nx-kn obsidian tree [--dir D] [--all]` | 列目录：目录 / 笔记 / 附件 / 其他，带大小与修改时间（`.obsidian` `.trash` `.zvec-grep` 整棵跳过） |
+| `nx-kn obsidian note <相对路径.md>` | 读笔记全文 + sha256（编辑器保存时拿它做乐观锁基准） |
+| `nx-kn obsidian write <相对路径.md> --content <全文> [--expectedSha256 H]` | 新建 / 覆盖写一篇笔记；带 expectedSha256 时磁盘变了就拒绝（不静默覆盖） |
+| `nx-kn obsidian mkdir <目录>` | 新建目录（可多级；已存在报 created=false） |
+| `nx-kn obsidian move <from> <to> [--overwrite]` | 改名 / 移动文件或目录；目标已存在默认拒绝 |
+| `nx-kn obsidian delete <路径> [--purge]` | 删除文件或目录；默认移入 vault 的 `.trash`（Obsidian 可撤销），`--purge` 永久删 |
+| `nx-kn obsidian asset <附件相对路径>` | 读附件：HTTP 直接回字节（正确 content-type），CLI 只给路径 / 大小 / mime |
+| `nx-kn obsidian repair [--link L] [--source F] [--dry-run]` | **RPress 文件夹语法修红链**：出处 `A.md` 的 `[[bbb]]` → 建 `A/` 目录 + `A/bbb.md`（自动 frontmatter，bklink 指回出处） |
+| `nx-kn obsidian ai [--prompt P] [--file F] [--link L] [--timeout 秒]` | 按 `settings.aiCommand` 起 AI 子进程执行修复（如 `claude -p {prompt}`），返回命令 / 退出码 / 输出摘录 |
 | `nx-kn obsidian scan [--project <项目根>] [--project-name <目录名>]` | 扫未解析双链（`--project` 只扫该项目目录，多项目并发互不干扰；不带则扫全库；输出里的 `via` 标明实际来源）。项目名三级解析：`--project-name` → 已有 `Base-*.md` 的 `project:` 绑定 → package.json/Cargo.toml/pyproject.toml/目录名推导，输出 `projectNameSource` 标明来源 |
 | `nx-kn obsidian frontmatter --link <文本> [--source <文件>] [--locate] [--spec <key>[,<key>…]] [--project <项目根>]` | 生成新笔记的 frontmatter YAML 段（creatime / tags / bklink，传 `--spec` 再多一段 `spec:` 规范文档链接），可直接当 Write content 开头；`--spec` 的 key 须先 `obsidian set docs.<key>=<相对路径>` 登记，未登记/文件缺失报错；`--project` 把文档绑到某个代码库（项目解读模式） |
 | `nx-kn obsidian check --snapshot <文件>` / `--snapshot-before <文件> --new-file <相对路径>` [--project <项目根>] [--project-name <目录名>] | 校验新笔记有没有引入新的未解析双链（`passed` 字段是判断依据，不是退出码；`--project` 只算该项目目录下的；`--project-name` 与 scan 用同一个名字） |
@@ -112,6 +122,29 @@ CLI 与 Web 面板共享同一份 action 声明。
 **默认模型可被环境变量顶替**：`NX_KN_EMBEDDING=local/potion-code-16m-v2` 会改写
 「没显式指定时用哪个模型」——CI、内网、或者只想快跑一遍时用得上。
 它压不过 `--model`，也压不过已建索引里锁定的模型（换模型是显式动作，不该被偷袭）。
+
+## 笔记编辑与红链修复（Web / Flutter 同源）
+
+面板「笔记编辑」页（`#/notes`）与 Flutter 端用的是同一批 action：仓库选择 → 目录树 → 正文 CRUD →
+附件预览 → 红链修复 → AI 触发。三条约定：
+
+- **保存带乐观锁**：读笔记拿到的 `sha256` 保存时原样回传；磁盘被别人改过会明确报「已被其他进程修改」，
+  不静默覆盖。手机上编辑尤其依赖这一条。
+- **删除默认进 `.trash`**：与 Obsidian 自身的删除语义一致，可在 Obsidian 里撤销；`--purge` 才永久删。
+- **RPress 文件夹语法**：`obsidian repair` 按「一篇文档 = 一个文件夹」落盘——
+  出处 `日常/如何入门.md` 里的 `[[动画直觉]]` 未解析时，创建 `日常/如何入门/动画直觉.md`。
+  `[[a/b]]` 这种带路径的链接按层级展开。先 `--dry-run` 看计划再落盘。
+
+**AI 按钮背后是一条命令**：`settings.aiCommand` 存命令模板（`{prompt}` 会被替换成提示词，
+没有占位则追加到末尾；也可以写成 JSON 数组避开引号转义），例如：
+
+```bash
+nx-kn settings set "aiCommand=claude -p {prompt}"
+nx-kn obsidian ai --file 日常/某篇.md --json    # 起子进程执行 repair skill，返回退出码与输出
+```
+
+Flutter 端（fr）通过 `contract/dart` 生成的零依赖客户端调用同一批接口，传输层由 app 注入；
+契约指纹对不上就是端侧跑在旧契约上。
 
 ## 收件箱（混乱输入 → 沉淀到栏目）
 

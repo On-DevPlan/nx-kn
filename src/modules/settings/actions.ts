@@ -34,6 +34,10 @@ const setInput = z.object({
   pairs: z.array(z.string()).optional().describe('CLI 的 k=v 位置参数（可多个）'),
   lang: z.string().optional().describe('语言设置（HTTP 裸键）'),
   theme: z.string().optional().describe('主题设置（HTTP 裸键）'),
+  aiCommand: z
+    .string()
+    .optional()
+    .describe('AI 命令模板（如 claude -p {prompt}；{prompt} 会替换成提示词，缺占位则追加到末尾）'),
 });
 
 export class SetSettingsAction extends ActionBase<typeof setInput> {

@@ -31,6 +31,7 @@ description: Obsidian vault 中存在未解析的 `[[]]` 双链，需要补全�
 | **5. 修文件名**    | 同上（看 `filename` 字段）                         | 人工判断标点要不要改写                 | 最终文件名               |
 | **6. 生成内容**    | （按步骤 0 取到的内容规范）                          | 写深入、不重复的正文                   | 正文                     |
 | **7. 创建**        | Write                                                | 写到 source 同目录                     | 新笔记文件               |
+| **7b. 一键创建（RPress）** | `nx-kn obsidian repair --dry-run` → `repair` | 按「一篇文档 = 一个文件夹」批量落盘：出处 `A.md` → `A/<链接>.md` | 目录 + 笔记 |
 | **8. 校验**        | `nx-kn obsidian check --snapshot-before …`        | 确认新笔记没引入新红链                 | passed=true/false        |
 | **9. 验证**        | `head -3` / 再跑一次 `scan`                      | frontmatter 在位、链接消失             | 收尾                     |
 
