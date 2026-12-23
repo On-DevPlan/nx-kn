@@ -187,7 +187,10 @@ export default function NotesPage() {
       const path = dir ? `${dir}/${file}` : file;
       setBusy('new');
       try {
-        const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+        // 与核心 formatLocalTimestamp / fr 端一致：creatime 用本地时间，不用 UTC
+        const d = new Date();
+        const p = (n: number): string => String(n).padStart(2, '0');
+        const now = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
         const yaml = `---\ncreatime: ${now}\ntags: []\nbklink: []\n---\n\n# ${file.replace(/\.md$/i, '')}\n`;
         const r = (await client.write({ file: path, content: yaml, vault: vault || undefined })) as unknown as NoteResult;
         toast(`已创建 ${path}`);
