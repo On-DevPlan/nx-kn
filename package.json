@@ -37,6 +37,7 @@
     "check:lines": "node scripts/check-lines.mjs",
     "test": "pnpm run lint && pnpm run typecheck && pnpm run build && pnpm run test:smoke && pnpm run test:unit"
   },
+  "packageManager": "pnpm@10.33.0",
   "dependencies": {
     "lucide-react": "^1.75.0",
     "react": "^19.0.0",
