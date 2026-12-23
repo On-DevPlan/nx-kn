@@ -4,7 +4,7 @@ import fsp from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { badInput, notFound } from '../../core/errors/index.js';
-import { loadStore, standbyVaults } from '../../core/store.js';
+import { loadStore } from '../../core/store.js';
 import {
   APP_NAME,
   VAULT_ENV,
@@ -20,10 +20,7 @@ export interface VaultRow {
   model?: string | null;
   plannedModel?: string | null;
   addedAt?: string | null;
-  origin?: 'crawl' | 'user' | null;
   missing?: boolean;
-  standby?: boolean;
-  standbyBecause?: string | null;
 }
 
 async function isDir(p: string): Promise<boolean> {
@@ -50,17 +47,8 @@ export async function storedVaults(): Promise<VaultRow[]> {
   return (store.kb && store.kb.vaults) || [];
 }
 
-export function standbyNote(v: VaultRow, appName = APP_NAME): string {
-  const src = v && v.standbyBecause ? basename(String(v.standbyBecause)) : '源库';
-  return (
-    `与源库 [${src}] 内容重叠（抓取产物），默认不参与检索` +
-    `——要用它跑 ${appName} kb add "${v.path}"`
-  );
-}
-
 export interface ResolvedVaults {
   vaults: VaultRow[];
-  standby: VaultRow[];
   source: string;
 }
 
@@ -72,8 +60,7 @@ export async function resolveVaults({ root }: { root?: string } = {}): Promise<R
     const dir = fromFlag || resolve(String(fromEnv));
     await assertDir(dir);
     return {
-      vaults: [{ path: dir, name: basename(dir), model: null, missing: false, standby: false }],
-      standby: [],
+      vaults: [{ path: dir, name: basename(dir), model: null, missing: false }],
       source: fromFlag ? 'flag' : 'env',
     };
   }
@@ -86,23 +73,16 @@ export async function resolveVaults({ root }: { root?: string } = {}): Promise<R
     );
   }
 
-  const suppressed = standbyVaults(store);
-
   const vaults: VaultRow[] = [];
-  const standby: VaultRow[] = [];
   for (const rec of stored) {
     const dir = resolve(String(rec.path));
-    const because = suppressed.get(dir) || null;
-    const row: VaultRow = {
+    vaults.push({
       ...rec,
       path: dir,
       missing: !(await isDir(dir)),
-      standby: !!because,
-      standbyBecause: because,
-    };
-    (because ? standby : vaults).push(row);
+    });
   }
-  return { vaults, standby, source: 'store' };
+  return { vaults, source: 'store' };
 }
 
 const COUNT_LIMIT = 50_000;
@@ -187,19 +167,15 @@ export async function indexStatus(dir: string): Promise<ReturnType<typeof parseS
 export async function listRows(): Promise<VaultRow[]> {
   const store = await loadStore();
   const stored = (store.kb && store.kb.vaults) || [];
-  const suppressed = standbyVaults(store);
   const out: VaultRow[] = [];
   for (const rec of stored) {
     const dir = resolve(String(rec.path));
-    const because = suppressed.get(dir) || null;
     if (!(await isDir(dir))) {
       out.push({
         path: dir,
         name: rec.name || basename(dir),
         model: rec.model || null,
         missing: true,
-        standby: !!because,
-        standbyBecause: because,
       });
       continue;
     }
@@ -212,9 +188,7 @@ export async function listRows(): Promise<VaultRow[]> {
       model: (idx && idx.embedding && idx.embedding.model) || null,
       plannedModel: rec.model || null,
       index: idx,
-      standby: !!because,
-      standbyBecause: because,
     });
   }
-  return [...out.filter((v) => !v.standby), ...out.filter((v) => v.standby)];
+  return out;
 }

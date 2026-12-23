@@ -26,7 +26,6 @@ test('单通道：全部 action（业务 + 平台）都是 @action 收集的 zod
     'kb.status',
     'obsidian.get',
     'obsidian.scan',
-    'crawl.list',
     'system.contract',
   ]) {
     assert.ok(ids.includes(id), `缺 action ${id}`);

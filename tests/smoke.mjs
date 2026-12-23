@@ -43,7 +43,6 @@ test('routes: 命令表含各域命令且带 HTTP 对照', async () => {
     'obsidian.spec',
     'kb.status',
     'kb.query',
-    'crawl.list',
     'system.contract',
   ]) {
     assert.ok(ids.includes(id), `缺命令 ${id}`);
@@ -196,11 +195,4 @@ test('obsidian：未配置时返回业务结果（configured:false）而不是�
   assert.equal(r.status, 'ok');
   assert.equal(r.configured, false);
   assert.ok(Array.isArray(r.hints));
-});
-
-test('crawl list：空源时给出引导', async () => {
-  const { env } = isolatedEnv();
-  const r = JSON.parse((await run('crawl list --json', env)).stdout);
-  assert.equal(r.status, 'ok');
-  assert.equal(r.count, 0);
 });

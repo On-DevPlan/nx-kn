@@ -21,7 +21,6 @@ import { homeModule } from '../modules/home/index.js';
 import { obsidianModule } from '../modules/obsidian/index.js';
 import { settingsModule } from '../modules/settings/index.js';
 import { kbModule } from '../modules/kb/index.js';
-import { crawlModule } from '../modules/crawl/index.js';
 import { readFileSync } from 'node:fs';
 import { publishContractSnapshot } from '../core/contract-snapshot.js';
 import { buildContractSnapshot } from './contract.js';
@@ -94,7 +93,6 @@ export const MODULES = [
   obsidianModule,
   settingsModule,
   kbModule,
-  crawlModule,
 ] as const;
 
 /** 全项目唯一注册表实例：CliApp / ApiRouter / 编程入口都从它取 action 与命令表。 */

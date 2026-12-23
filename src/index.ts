@@ -7,11 +7,8 @@ export * as contract from './core/contract-snapshot.js';
 
 export * as home from './modules/home/service.js';
 export * as kb from './modules/kb/ops.js';
-export * as crawl from './modules/crawl/ops.js';
 export * as obsidian from './modules/obsidian/ops.js';
-export * as web from './core/web.js';
 export * as zip from './core/zip.js';
-export * as skillSeekers from './core/skill-seekers.js';
 
 // 装配层
 export { Registry, registry, MODULES, ACTIONS } from './runtime/registry.js';

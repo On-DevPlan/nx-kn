@@ -1,7 +1,7 @@
 // kb 域：add / remove / list / index / status / query 的具体实现（依赖 core 与同域 service）。
 import { basename, resolve } from 'node:path';
 import { badInput, notFound } from '../../core/errors/index.js';
-import { mutateStore, standbyVaults } from '../../core/store.js';
+import { mutateStore } from '../../core/store.js';
 import {
   APP_NAME,
   VAULT_EXCLUDES,
@@ -23,7 +23,6 @@ import {
   inspect,
   listRows,
   resolveVaults,
-  standbyNote,
   storedVaults,
   type VaultRow,
 } from './base.js';
@@ -55,10 +54,8 @@ export async function add({ path, model }: { path?: string; model?: string } = {
         name: basename(dir),
         model: want,
         addedAt: new Date().toISOString(),
-        origin: 'user',
       });
     } else {
-      rec.origin = 'user';
       if (want) rec.model = want;
     }
     return store.kb.vaults;
@@ -187,7 +184,7 @@ export async function index({
   model,
   types,
 }: { root?: string; rebuild?: boolean; model?: string; types?: string[] } = {}) {
-  const { vaults, standby } = await resolveVaults({ root });
+  const { vaults } = await resolveVaults({ root });
 
   const zg = await probe();
   if (!zg.installed) {
@@ -199,11 +196,7 @@ export async function index({
   const targets = vaults.filter((v) => !v.missing);
   const missing = vaults.filter((v) => v.missing).map((v) => v.path);
   if (!targets.length) {
-    throw notFound(
-      missing.length
-        ? `知识库目录都不存在，无法建索引：${missing.join('、')}`
-        : `没有可建索引的库 —— ${standby.length} 个登记库都是抓取产物、与其源库内容重叠，默认不参与检索`,
-    );
+    throw notFound(`知识库目录都不存在，无法建索引：${missing.join('、')}`);
   }
 
   const results = [];
@@ -217,12 +210,6 @@ export async function index({
     mode: rebuild ? 'rebuild' : 'incremental',
     count: results.length,
     missing,
-    standby: standby.map((v) => ({
-      path: v.path,
-      name: v.name,
-      because: v.standbyBecause,
-      note: standbyNote(v),
-    })),
     results,
     elapsedMs: results.reduce((n, r) => n + (r.elapsedMs || 0), 0),
   };
@@ -245,17 +232,15 @@ export async function status({ root }: { root?: string } = {}) {
   const zg = await probe();
 
   let vaults: VaultRow[] = [];
-  let standby: VaultRow[] = [];
   let resolveError: string | null = null;
   try {
     const r = await resolveVaults({ root });
     vaults = r.vaults;
-    standby = r.standby;
   } catch (err) {
     resolveError = String((err as { message?: string })?.message || err);
   }
 
-  if (!vaults.length && !standby.length) {
+  if (!vaults.length) {
     return {
       status: 'ok',
       zg,
@@ -268,48 +253,39 @@ export async function status({ root }: { root?: string } = {}) {
   }
 
   const rows = await Promise.all(
-    [...vaults, ...standby].map(async (v) => {
-      const sup = v.standby
-        ? { standby: true, standbyBecause: v.standbyBecause, standbyNote: standbyNote(v) }
-        : { standby: false };
+    vaults.map(async (v) => {
       if (v.missing) {
-        return { ...v, ...sup, indexed: false, notes: null, obsidian: false, hint: `目录不存在: ${v.path}` };
+        return { ...v, indexed: false, notes: null, obsidian: false, hint: `目录不存在: ${v.path}` };
       }
       const info = await inspect(v.path);
       const idx = zg.installed && hasIndex(v.path) ? await indexStatus(v.path) : null;
       return {
         ...info,
-        ...sup,
         path: v.path,
         name: v.name || basename(v.path),
         missing: false,
         model: (idx && idx.embedding && idx.embedding.model) || null,
         index: idx,
-        hint: v.standby ? standbyNote(v) : vaultHint({ zgInstalled: zg.installed, info, idx }),
+        hint: vaultHint({ zgInstalled: zg.installed, info, idx }),
       };
     }),
   );
 
-  const active = rows.filter((r) => !r.standby);
-  const standbyRows = rows.filter((r) => r.standby);
-  const indexed = active.filter((r) => r.indexed).length;
-  const stale = active.filter((r) => r.index && r.index.stale).length;
+  const indexed = rows.filter((r) => r.indexed).length;
+  const stale = rows.filter((r) => r.index && r.index.stale).length;
   return {
     status: 'ok',
     zg,
     configured: true,
     count: rows.length,
     vaults: rows,
-    suppressed: standbyRows.map((r) => ({ path: r.path, name: r.name, because: r.standbyBecause })),
     defaultModel: defaultEmbeddingFromEnv(),
     totals: {
-      vaults: active.length,
-      standby: standbyRows.length,
+      vaults: rows.length,
       indexed,
       stale,
       missing: rows.filter((r) => r.missing).length,
-      notes: active.reduce((n, r) => n + (r.notes || 0), 0),
-      standbyNotes: standbyRows.reduce((n, r) => n + (r.notes || 0), 0),
+      notes: rows.reduce((n, r) => n + (r.notes || 0), 0),
     },
     indexed: indexed > 0,
     hint: !zg.installed
@@ -376,7 +352,7 @@ export async function query({
     throw badInput(`--engine 只能是 zg | fallback | auto，收到: ${engine}`);
   }
 
-  const { vaults, standby } = await resolveVaults({ root });
+  const { vaults } = await resolveVaults({ root });
   const zg = await probe();
   const useFallback = engine === 'fallback' || (engine !== 'zg' && !zg.installed);
   const usable = useFallback
@@ -389,7 +365,6 @@ export async function query({
       status: 'ok',
       needIndex: true,
       vaults: vaults.map((v) => ({ path: v.path, name: v.name, missing: v.missing })),
-      suppressed: standby.map((v) => ({ path: v.path, name: v.name, because: v.standbyBecause })),
       hint: `知识库还没有索引——先跑 ${APP_NAME} index`,
     };
   }
@@ -465,7 +440,6 @@ export async function query({
     groups,
     notes,
     skipped: [
-      ...standby.map((v) => ({ path: v.path, name: v.name, reason: standbyNote(v), standby: true })),
       ...vaults.filter((v) => v.missing).map((v) => ({ path: v.path, name: v.name, reason: '目录不存在' })),
       ...dropped.map((r) => ({ path: r.vault.path, name: r.vault.name, reason: r.error })),
     ],
@@ -473,4 +447,3 @@ export async function query({
   };
 }
 
-export { standbyVaults };

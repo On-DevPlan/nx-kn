@@ -6,16 +6,8 @@
 // - 自己写入后主动刷新缓存 mtime，避免「自己触发自己重读」
 // - 读时发现损坏：先隔离成带时间戳的备份，再按空结构继续
 import fsp from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
-import {
-  APP_NAME,
-  CRAWL_ENGINES,
-  DEFAULT_CRAWL_ENGINE,
-  OBSIDIAN_DEFAULT_DOCS,
-  sourceDirOf,
-  storePathFromEnv,
-  type CrawlEngine,
-} from './paths.js';
+import { dirname } from 'node:path';
+import { APP_NAME, OBSIDIAN_DEFAULT_DOCS, storePathFromEnv } from './paths.js';
 import { publish } from './events.js';
 
 export interface Settings {
@@ -27,23 +19,6 @@ export interface VaultRec {
   name: string;
   model: string | null;
   addedAt: string | null;
-  origin: 'crawl' | 'user' | null;
-}
-
-export interface CrawlSource {
-  name: string;
-  url: string;
-  kind: 'web' | 'local';
-  engine: CrawlEngine;
-  enhanceLevel: number;
-  agent: string | null;
-  include: string;
-  max: number;
-  addedAt: string | null;
-  lastRunAt: string | null;
-  pages: number | null;
-  failed: number | null;
-  via: string | null;
 }
 
 export interface ObsidianConfig {
@@ -55,7 +30,6 @@ export interface StoreState {
   version: number;
   settings: Settings;
   kb: { vaults: VaultRec[] };
-  crawl: { sources: CrawlSource[] };
   obsidian: ObsidianConfig;
   [k: string]: unknown;
 }
@@ -65,7 +39,6 @@ export function initialState(): StoreState {
     version: 1,
     settings: {},
     kb: { vaults: [] },
-    crawl: { sources: [] },
     obsidian: {
       vault: '',
       docs: { ...OBSIDIAN_DEFAULT_DOCS },
@@ -197,6 +170,7 @@ export function normalize(data: unknown): StoreState {
   }
 
   for (const [k, v] of Object.entries(d)) {
+    // 采集域已移除：老 store 里的 crawl 键在这里忽略，首次写入即被丢弃（不做迁移脚本）。
     if (k === 'version' || k === 'settings' || k === 'kb' || k === 'crawl' || k === 'obsidian') continue;
     if (Array.isArray(v)) {
       base[k] = v;
@@ -208,7 +182,6 @@ export function normalize(data: unknown): StoreState {
   }
 
   base.kb = normalizeKb(d.kb);
-  base.crawl = normalizeCrawl(d.crawl);
   base.obsidian = normalizeObsidian(d.obsidian);
   return base;
 }
@@ -274,85 +247,12 @@ function normalizeVault(v: unknown): VaultRec | null {
     name: obj.name ? String(obj.name) : displayNameOf(String(path)),
     model: obj.model ? String(obj.model) : null,
     addedAt: obj.addedAt ? String(obj.addedAt) : null,
-    origin: obj.origin === 'crawl' || obj.origin === 'user' ? obj.origin : null,
   };
 }
 
 function displayNameOf(p: string): string {
   const parts = String(p).split(/[\\/]+/).filter(Boolean);
   return parts.length ? parts[parts.length - 1]! : String(p);
-}
-
-function normalizeSource(s: unknown): CrawlSource | null {
-  if (!s || typeof s !== 'object') return null;
-  const obj = s as Record<string, unknown>;
-  const name = obj.name ? String(obj.name) : null;
-  const url = obj.url ? String(obj.url) : null;
-  if (!name || !url) return null;
-  const max = Number(obj.max);
-  const engine: CrawlEngine = (CRAWL_ENGINES as readonly string[]).includes(String(obj.engine))
-    ? (String(obj.engine) as CrawlEngine)
-    : DEFAULT_CRAWL_ENGINE;
-  const level = Number(obj.enhanceLevel);
-  return {
-    name,
-    url,
-    kind: obj.kind === 'local' ? 'local' : 'web',
-    engine,
-    enhanceLevel: Number.isInteger(level) && level >= 0 && level <= 3 ? level : 0,
-    agent: obj.agent ? String(obj.agent) : null,
-    include: obj.include ? String(obj.include) : '**',
-    max: Number.isFinite(max) && max > 0 ? Math.floor(max) : 200,
-    addedAt: obj.addedAt ? String(obj.addedAt) : null,
-    lastRunAt: obj.lastRunAt ? String(obj.lastRunAt) : null,
-    pages: Number.isFinite(Number(obj.pages)) ? Number(obj.pages) : null,
-    failed: Number.isFinite(Number(obj.failed)) ? Number(obj.failed) : null,
-    via: obj.via ? String(obj.via) : null,
-  };
-}
-
-export function normalizeCrawl(raw: unknown): { sources: CrawlSource[] } {
-  const src = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  const out: { sources: CrawlSource[] } = { sources: [] };
-  const seen = new Set<string>();
-  if (Array.isArray(src.sources)) {
-    for (const s of src.sources) {
-      const rec = normalizeSource(s);
-      if (!rec || seen.has(rec.name)) continue;
-      seen.add(rec.name);
-      out.sources.push(rec);
-    }
-  }
-  return out;
-}
-
-export function crawlProductVaults(store: StoreState): Map<string, string> {
-  const vaults = (store && store.kb && store.kb.vaults) || [];
-  const sources = (store && store.crawl && store.crawl.sources) || [];
-  const known = new Set(vaults.map((v) => resolve(String(v.path))));
-
-  const out = new Map<string, string>();
-  for (const s of sources) {
-    if (!s || !s.name || !s.url) continue;
-    const product = resolve(sourceDirOf(s.name));
-    if (!known.has(product)) continue;
-    const src = resolve(String(s.url));
-    if (src === product) continue;
-    if (!known.has(src)) continue;
-    out.set(product, src);
-  }
-  return out;
-}
-
-export function standbyVaults(store: StoreState): Map<string, string> {
-  const lineage = crawlProductVaults(store);
-  const out = new Map<string, string>();
-  for (const v of (store && store.kb && store.kb.vaults) || []) {
-    if (v.origin === 'user') continue;
-    const key = resolve(String(v.path));
-    if (lineage.has(key)) out.set(key, lineage.get(key)!);
-  }
-  return out;
 }
 
 /** 全项目共享的存储单例（JsonStore 类，见下方）。 */

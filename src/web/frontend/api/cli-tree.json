@@ -136,20 +136,6 @@
       "children": []
     },
     {
-      "name": "pipeline",
-      "path": [
-        "pipeline"
-      ],
-      "action": {
-        "id": "home.pipeline",
-        "module": "home",
-        "summary": "一键流水线：抓取 → 更新索引（两步串联）。传目录/URL 未登记会自动登记；传源名只抓该源，索引仍是全局增量",
-        "usage": "pipeline",
-        "http": "POST /api/pipeline/run"
-      },
-      "children": []
-    },
-    {
       "name": "routes",
       "path": [
         "routes"
@@ -712,90 +698,6 @@
             "summary": "查看守护状态（是否在跑、监听哪些库、最近刷新记录）",
             "usage": "watch status",
             "http": "GET /api/kb/watch"
-          },
-          "children": []
-        }
-      ]
-    },
-    {
-      "name": "crawl",
-      "path": [
-        "crawl"
-      ],
-      "action": null,
-      "children": [
-        {
-          "name": "add",
-          "path": [
-            "crawl",
-            "add"
-          ],
-          "action": {
-            "id": "crawl.add",
-            "module": "crawl",
-            "summary": "登记一个采集源：文档站 URL 或本地目录（如 Obsidian vault；产物落成 markdown 目录并自动登记为知识库）",
-            "usage": "crawl add",
-            "http": "POST /api/crawl/add"
-          },
-          "children": []
-        },
-        {
-          "name": "list",
-          "path": [
-            "crawl",
-            "list"
-          ],
-          "action": {
-            "id": "crawl.list",
-            "module": "crawl",
-            "summary": "列出采集源、引擎、上次抓取时间与页数",
-            "usage": "crawl list",
-            "http": "GET /api/crawl/list"
-          },
-          "children": []
-        },
-        {
-          "name": "remove",
-          "path": [
-            "crawl",
-            "remove"
-          ],
-          "action": {
-            "id": "crawl.remove",
-            "module": "crawl",
-            "summary": "解登记一个采集源（默认保留抓下来的文件与索引；--purge 连文件一起删）",
-            "usage": "crawl remove",
-            "http": "POST /api/crawl/remove"
-          },
-          "children": []
-        },
-        {
-          "name": "rm",
-          "path": [
-            "crawl",
-            "rm"
-          ],
-          "action": {
-            "id": "crawl.remove",
-            "module": "crawl",
-            "summary": "解登记一个采集源（默认保留抓下来的文件与索引；--purge 连文件一起删）",
-            "usage": "crawl rm",
-            "http": "POST /api/crawl/remove"
-          },
-          "children": []
-        },
-        {
-          "name": "run",
-          "path": [
-            "crawl",
-            "run"
-          ],
-          "action": {
-            "id": "crawl.run",
-            "module": "crawl",
-            "summary": "抓取采集源并落成 markdown（默认全部源；默认增量，只重写内容变更的页面）",
-            "usage": "crawl run",
-            "http": "POST /api/crawl/run"
           },
           "children": []
         }

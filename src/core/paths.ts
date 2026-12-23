@@ -13,36 +13,9 @@ export const APP_DESC = 'Obsidian 知识库检索（zg 可选引擎）';
 export const APP_DIR = join(homedir(), '.nx-kn');
 export const STORE_PATH = join(APP_DIR, 'store.json');
 
-// ---- 资料采集（外部源）----
-export const CRAWL_MANIFEST = '.nx-kn-crawl.json';
-
+// ---- 数据目录派生 ----
 export function dataDirFromEnv(): string {
   return dirname(storePathFromEnv());
-}
-
-export function sourcesDir(): string {
-  return join(dataDirFromEnv(), 'sources');
-}
-
-export function sourceDirOf(name: string): string {
-  return join(sourcesDir(), String(name));
-}
-
-export const CRAWL_UA = 'nx-kn (+https://github.com/On-DevPlan/nx-kn)';
-
-export const CRAWL_ENGINES = ['node', 'skill-seekers'] as const;
-export type CrawlEngine = (typeof CRAWL_ENGINES)[number];
-export const DEFAULT_CRAWL_ENGINE: CrawlEngine = 'skill-seekers';
-
-export const CRAWL_DELAY_ENV = 'NX_KN_CRAWL_DELAY_MS';
-
-export function crawlDelayMs(): number {
-  const v = process.env[CRAWL_DELAY_ENV];
-  if (v !== undefined && String(v).trim() !== '') {
-    const n = Number(v);
-    if (Number.isFinite(n) && n >= 0) return n;
-  }
-  return 300;
 }
 
 // ---- 守护（watch）----

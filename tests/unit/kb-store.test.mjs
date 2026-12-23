@@ -22,7 +22,7 @@ test('normalizeKb: 旧结构（单值 vault）迁移为单元素数组', () => {
   const kb = normalizeKb({ vault: 'D:\\Notes\\MyVault' });
   assert.deepEqual(kb, {
     vaults: [
-      { path: 'D:\\Notes\\MyVault', name: 'MyVault', model: null, addedAt: null, origin: null },
+      { path: 'D:\\Notes\\MyVault', name: 'MyVault', model: null, addedAt: null },
     ],
   });
 });
@@ -52,7 +52,7 @@ test('normalizeKb: 新结构原样保留（含 name 与 addedAt）', () => {
     vaults: [{ path: 'D:\\A', name: '甲库', model: 'local/x', addedAt: '2026-10-04T00:00:00Z' }],
   });
   assert.deepEqual(kb.vaults, [
-    { path: 'D:\\A', name: '甲库', model: 'local/x', addedAt: '2026-10-04T00:00:00Z', origin: null },
+    { path: 'D:\\A', name: '甲库', model: 'local/x', addedAt: '2026-10-04T00:00:00Z' },
   ]);
 });
 
@@ -64,7 +64,6 @@ test('normalizeKb: 新结构缺 name / model / addedAt 时给安全默认', () =
       name: 'nx-kn-smoke',
       model: null,
       addedAt: null,
-      origin: null,
     },
   ]);
 });
@@ -135,7 +134,7 @@ test('迁移是惰性的：读只改内存，首次写入才落盘并丢掉旧 k
   assert.equal('model' in after.kb, false, '首次写入后旧 kb.model 不应再出现');
   assert.deepEqual(
     after.kb.vaults[1],
-    { path: 'D:\\B', name: 'B', model: null, addedAt: null, origin: null },
+    { path: 'D:\\B', name: 'B', model: null, addedAt: null },
     '新增记录落盘时会被补齐默认字段'
   );
 });

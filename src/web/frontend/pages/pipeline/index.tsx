@@ -1,7 +1,7 @@
-// 流水线页：知识库状态 / 增删 / 索引 / 守护 + 采集源管理 + 一键流水线。
+// 知识库管理页：知识库状态 / 增删 / 索引 / 守护。
 // 点开才挂载、才发请求（逐库起 zg 子进程很贵，不该让别的页面买单）。
 import { useCallback, useEffect, useState } from 'react';
-import { client, type CrawlListResult, type KbStatusResult, type PipelineResult } from '../shared.js';
+import { client, type KbStatusResult } from '../shared.js';
 import { Copyable, Spinner, useDialog, useToast } from '../../components/ui/index.js';
 import { useStore } from '../../store.js';
 import { CliHints } from '../../components/cli-hints/index.js';
@@ -22,16 +22,13 @@ export default function PipelinePage() {
   const { dialog, node: dialogNode } = useDialog();
 
   const [st, setSt] = useState<KbStatusResult | null>(null);
-  const [crawl, setCrawl] = useState<CrawlListResult | null>(null);
   const [w, setW] = useState<Awaited<ReturnType<typeof client.watchStatus>> | null>(null);
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
 
   const refresh = useCallback(async () => {
     try {
-      const [s, c] = await Promise.all([client.status({}), client.crawlList()]);
-      setSt(s as unknown as KbStatusResult);
-      setCrawl(c as unknown as CrawlListResult);
+      setSt((await client.status({})) as unknown as KbStatusResult);
       setErr('');
     } catch (e) {
       setErr(String((e as { message?: string }).message || e));
@@ -56,30 +53,6 @@ export default function PipelinePage() {
     const id = setInterval(() => void refreshWatch(), 3000);
     return () => clearInterval(id);
   }, [w?.running, refreshWatch]);
-
-  async function runPipeline() {
-    setBusy('pipeline');
-    try {
-      const out = (await client.pipeline({})) as unknown as PipelineResult;
-      const parts: string[] = [];
-      for (const s of out.steps) {
-        if (s.id === 'crawl') {
-          if (s.status === 'ok') {
-            const t = (s.result as { totals?: Record<string, number> } | undefined)?.totals || {};
-            parts.push(`抓取新增 ${t.added ?? 0}/更新 ${t.updated ?? 0}/未变 ${t.unchanged ?? 0}`);
-          } else parts.push(`抓取${s.status === 'failed' ? '失败' : '跳过'}`);
-        } else if (s.id === 'index') {
-          parts.push(s.status === 'ok' ? '索引已更新' : `索引${s.status === 'failed' ? '失败' : '跳过'}`);
-        }
-      }
-      toast(`流水线完成（${((out.elapsedMs || 0) / 1000).toFixed(0)}s）：${parts.join(' · ')}`);
-      await refresh();
-    } catch (e) {
-      toast(String((e as { message?: string }).message || e));
-    } finally {
-      setBusy('');
-    }
-  }
 
   async function addVault() {
     const r = (await dialog({
@@ -114,19 +87,6 @@ export default function PipelinePage() {
     try {
       const out = await client.remove({ path });
       toast(`已移除（剩 ${out.count} 个库）`);
-      await refresh();
-    } catch (e) {
-      toast(String((e as { message?: string }).message || e));
-    } finally {
-      setBusy('');
-    }
-  }
-
-  async function enableVault(path: string, name: string) {
-    setBusy('add');
-    try {
-      const out = await client.add({ path });
-      toast(`[${name}] 已启用检索（共 ${out.count} 个库）`);
       await refresh();
     } catch (e) {
       toast(String((e as { message?: string }).message || e));
@@ -175,14 +135,13 @@ export default function PipelinePage() {
   const loading = st === null;
   const totals = st?.totals;
   const vaults = (st?.vaults || []).filter((v) => !v.missing);
-  const sources = crawl?.sources || [];
 
   return (
     <div className="stack" style={{ padding: 16 }}>
       {dialogNode}
       <div className="card">
         <div className="colhead">
-          <span>流水线总览</span>
+          <span>知识库总览</span>
           {loading ? <Spinner /> : (
             <span className="tag">
               {st?.zg?.installed ? `zg ${st.zg.version || ''}` : 'zg 未启用（内置关键词）'}
@@ -193,22 +152,12 @@ export default function PipelinePage() {
         <dl className="kv">
           <div className="kv-row">
             <dt>链路</dt>
-            <dd className="mono">采集源 → crawl 抓取 → sources/ 产物 → 自动登记 → 知识库 → index → zg 索引 → query</dd>
+            <dd className="mono">知识库目录 → index → zg 索引 → query</dd>
           </div>
         </dl>
 
         <div className="row wrap">
-          <div className="name">① 采集源</div>
-          <div className="acts"><span className="tag">{crawl?.count ?? '…'} 个源</span></div>
-          <div className="desc">
-            {sources.length
-              ? sources.map((s) => `[${s.name}] ${s.kind === 'local' ? '本地目录' : s.url} · ${s.pages} 页`).join('　')
-              : '还没有采集源（在「采集」页添加）'}
-          </div>
-        </div>
-
-        <div className="row wrap">
-          <div className="name">② 索引</div>
+          <div className="name">索引</div>
           <div className="acts">
             <span className="tag">
               {totals ? `${totals.vaults} 个库${totals.stale ? ` · 待更新 ${totals.stale}` : ''}` : '…'}
@@ -220,13 +169,6 @@ export default function PipelinePage() {
               : '还没有知识库'}
           </div>
         </div>
-
-        <div className="toolbar" style={{ padding: 12 }}>
-          <button className="btn" disabled={busy === 'pipeline' || loading} onClick={runPipeline}>
-            {busy === 'pipeline' ? '流水线运行中…' : '一键跑流水线（抓取 → 索引）'}
-          </button>
-        </div>
-        <CliHints module="home" />
       </div>
 
       <div className="card">
@@ -239,13 +181,9 @@ export default function PipelinePage() {
           <div className="row wrap" key={v.path}>
             <div className="name mono" title={v.path}>[{v.name}] {v.path}</div>
             <div className="acts">
-              {v.standby ? <span className="tag">未参与检索</span> : null}
               {v.missing ? <span className="tag bad">目录不存在</span>
                 : v.indexed ? (v.index?.stale ? <span className="tag">待更新</span> : <span className="tag strong">已建</span>)
                   : <span className="tag">未建</span>}
-              {v.standby ? (
-                <button className="btn small ghost" disabled={!!busy} onClick={() => enableVault(v.path, v.name)}>启用检索</button>
-              ) : null}
               <button className="btn small ghost" disabled={!!busy} onClick={() => removeVault(v.path, v.name)}>移除</button>
             </div>
             <div className="desc">

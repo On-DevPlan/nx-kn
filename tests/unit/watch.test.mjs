@@ -6,7 +6,7 @@
 // 监听方式错了 → Linux 上递归 watch 会走进 `.zvec-grep/` 并因 ENOENT 把守护进程崩掉
 //   （真实事故，见 file 头注释）。所以「哪些目录会被挂 watcher」「watcher 出错会不会
 //   掀翻进程」必须在这里钉死 —— 那个 ENOENT 是竞态、没法稳定复现，测「排除」比测「崩溃」可靠。
-// 「监听真的跑起来了吗」交给流水线里的真实守护测试（tests/pipeline.mjs P14）。
+// 这里只测纯逻辑（防抖 / 合批等）；真实监听行为在集成环境里验证。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';

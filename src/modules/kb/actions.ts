@@ -62,7 +62,7 @@ export class KbListAction extends ActionBase<typeof listInput> {
     render: (r) => {
       const lines = [`共 ${r.count} 个知识库`, ''];
       for (const v of r.vaults) {
-        lines.push(`[${v.name}] ${v.path}${v.standby ? ' 【未参与检索】' : ''}${v.missing ? ' 【目录不存在】' : ''}`);
+        lines.push(`[${v.name}] ${v.path}${v.missing ? ' 【目录不存在】' : ''}`);
         lines.push(
           `    ${v.indexed ? `已索引 ${v.index?.files ?? '?'}/${v.index?.filesTotal ?? '?'} 文件` : '未建索引'}` +
             ` · 模型 ${v.model || '（未记录）'}`,
@@ -99,7 +99,6 @@ export class KbIndexAction extends ActionBase<typeof indexInput> {
         );
       }
       if (r.missing?.length) lines.push(`目录不存在: ${r.missing.join('、')}`);
-      for (const s of r.standby || []) lines.push(`未参与: [${s.name}] ${s.note}`);
       return lines.join('\n');
     },
   })
@@ -191,11 +190,10 @@ export class KbStatusAction extends ActionBase<typeof statusInput> {
       ];
       if (!r.configured) return lines.concat(r.hint ? [r.hint] : []).join('\n');
       const t = r.totals!;
-      lines.push(`知识库: ${t.vaults} 个 · 已索引 ${t.indexed} · 待更新 ${t.stale} · 未参与 ${t.standby} · 约 ${t.notes} 篇 md`);
+      lines.push(`知识库: ${t.vaults} 个 · 已索引 ${t.indexed} · 待更新 ${t.stale} · 约 ${t.notes} 篇 md`);
       for (const v of r.vaults) {
         lines.push(
           `  [${v.name}] ${v.path} · ${v.indexed ? `已索引 ${v.index?.coveragePercent ?? '?'}%` : '未建'}` +
-            (v.standby ? ' 【未参与检索】' : '') +
             (v.hint ? ` — ${v.hint}` : ''),
         );
       }

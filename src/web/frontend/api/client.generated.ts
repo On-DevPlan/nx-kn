@@ -7,15 +7,8 @@
 
 import type { z } from 'zod';
 import type {
-  CrawlAddAction,
-  CrawlListAction,
-  CrawlRemoveAction,
-  CrawlRunAction,
-} from '../../../modules/crawl/actions/_manifest.generated.js';
-import type {
   BootstrapAction,
   HealthAction,
-  PipelineAction,
   RoutesAction,
   SkillInstallAction,
   StorePathAction,
@@ -66,8 +59,6 @@ export interface ApiClient {
   bootstrap(): Promise<Awaited<ReturnType<InstanceType<typeof BootstrapAction>['run']>>>;
 /** 自检：存储可读、命令表可生成 */
   health(): Promise<Awaited<ReturnType<InstanceType<typeof HealthAction>['run']>>>;
-/** 一键流水线：抓取 → 更新索引（两步串联）。传目录/URL 未登记会自动登记；传源名只抓该源，索引仍是全局增量 */
-  pipeline(input?: z.input<InstanceType<typeof PipelineAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof PipelineAction>['run']>>>;
 /** 列出 CLI 命令与 HTTP 路由的对照表 */
   routes(): Promise<Awaited<ReturnType<InstanceType<typeof RoutesAction>['run']>>>;
 /** 把随包 skill 装到 ~/.claude/skills；[name] / --group 二选一（都不传 = 默认）；--all 装全部并直接覆盖 */
@@ -116,14 +107,6 @@ export interface ApiClient {
   watchStatus(): Promise<Awaited<ReturnType<InstanceType<typeof KbWatchStatusAction>['run']>>>;
 /** 守护：常驻监听各库，笔记一变就自动跑增量索引（--on false 停止） */
   watch(input?: z.input<InstanceType<typeof KbWatchAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof KbWatchAction>['run']>>>;
-/** 登记一个采集源：文档站 URL 或本地目录（如 Obsidian vault；产物落成 markdown 目录并自动登记为知识库） */
-  crawlAdd(input: z.input<InstanceType<typeof CrawlAddAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof CrawlAddAction>['run']>>>;
-/** 列出采集源、引擎、上次抓取时间与页数 */
-  crawlList(): Promise<Awaited<ReturnType<InstanceType<typeof CrawlListAction>['run']>>>;
-/** 解登记一个采集源（默认保留抓下来的文件与索引；--purge 连文件一起删） */
-  crawlRemove(input: z.input<InstanceType<typeof CrawlRemoveAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof CrawlRemoveAction>['run']>>>;
-/** 抓取采集源并落成 markdown（默认全部源；默认增量，只重写内容变更的页面） */
-  run(input?: z.input<InstanceType<typeof CrawlRunAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof CrawlRunAction>['run']>>>;
 }
 
 export function createApiClient(transport: Transport): ApiClient {
@@ -147,13 +130,6 @@ export function createApiClient(transport: Transport): ApiClient {
     async health() {
       const path = `/api/health`;
       return (await transport.request("GET", path)) as Awaited<ReturnType<InstanceType<typeof HealthAction>['run']>>;
-    },
-    // action: home.pipeline
-    async pipeline(input?: z.input<InstanceType<typeof PipelineAction>['_input']>) {
-      const inp = input ?? ({} as z.input<InstanceType<typeof PipelineAction>['_input']>);
-      const path = `/api/pipeline/run`;
-      const body = { "target": inp["target"], "rebuild": inp["rebuild"], "name": inp["name"] };
-      return (await transport.request("POST", path, body)) as Awaited<ReturnType<InstanceType<typeof PipelineAction>['run']>>;
     },
     // action: home.routes
     async routes() {
@@ -346,32 +322,6 @@ export function createApiClient(transport: Transport): ApiClient {
       const path = `/api/kb/watch`;
       const body = { "on": inp["on"], "debounceMs": inp["debounceMs"] };
       return (await transport.request("POST", path, body)) as Awaited<ReturnType<InstanceType<typeof KbWatchAction>['run']>>;
-    },
-    // action: crawl.add
-    async crawlAdd(input: z.input<InstanceType<typeof CrawlAddAction>['_input']>) {
-      const inp = input ?? ({} as z.input<InstanceType<typeof CrawlAddAction>['_input']>);
-      const path = `/api/crawl/add`;
-      const body = { "url": inp["url"], "name": inp["name"], "engine": inp["engine"], "enhance-level": inp["enhance-level"], "agent": inp["agent"], "match": inp["match"], "max": inp["max"] };
-      return (await transport.request("POST", path, body)) as Awaited<ReturnType<InstanceType<typeof CrawlAddAction>['run']>>;
-    },
-    // action: crawl.list
-    async crawlList() {
-      const path = `/api/crawl/list`;
-      return (await transport.request("GET", path)) as Awaited<ReturnType<InstanceType<typeof CrawlListAction>['run']>>;
-    },
-    // action: crawl.remove
-    async crawlRemove(input: z.input<InstanceType<typeof CrawlRemoveAction>['_input']>) {
-      const inp = input ?? ({} as z.input<InstanceType<typeof CrawlRemoveAction>['_input']>);
-      const path = `/api/crawl/remove`;
-      const body = { "name": inp["name"], "purge": inp["purge"] };
-      return (await transport.request("POST", path, body)) as Awaited<ReturnType<InstanceType<typeof CrawlRemoveAction>['run']>>;
-    },
-    // action: crawl.run
-    async run(input?: z.input<InstanceType<typeof CrawlRunAction>['_input']>) {
-      const inp = input ?? ({} as z.input<InstanceType<typeof CrawlRunAction>['_input']>);
-      const path = `/api/crawl/run`;
-      const body = { "name": inp["name"], "engine": inp["engine"], "rebuild": inp["rebuild"] };
-      return (await transport.request("POST", path, body)) as Awaited<ReturnType<InstanceType<typeof CrawlRunAction>['run']>>;
     },
   };
 }

@@ -32,7 +32,7 @@ export interface KbQueryResult {
   totalHits?: number;
   elapsedMs?: number;
   searched?: Array<{ path: string; name: string }>;
-  skipped?: Array<{ path: string; name: string; reason: string; standby?: boolean }>;
+  skipped?: Array<{ path: string; name: string; reason: string }>;
   header?: string;
   hint?: string;
 }
@@ -43,8 +43,6 @@ export interface VaultRow {
   model?: string | null;
   plannedModel?: string | null;
   missing?: boolean;
-  standby?: boolean;
-  standbyNote?: string;
   hint?: string;
   indexed?: boolean;
   notes?: number | null;
@@ -56,46 +54,11 @@ export interface KbStatusResult {
   status: string;
   configured: boolean;
   vaults?: VaultRow[];
-  totals?: { vaults: number; standby: number; indexed: number; stale: number; missing: number; notes: number };
+  totals?: { vaults: number; indexed: number; stale: number; missing: number; notes: number };
   zg: { installed: boolean; enabled: boolean; version: string | null };
   defaultModel?: string;
   hint?: string | null;
   storePath?: string;
-}
-
-export interface CrawlSource {
-  name: string;
-  url: string;
-  kind: string;
-  engine: string;
-  pages: number;
-  failed: number;
-  include: string;
-  max: number;
-  dir: string;
-  lastRunAt: unknown;
-  registered: boolean;
-}
-
-export interface CrawlListResult {
-  status: string;
-  count: number;
-  sources: CrawlSource[];
-}
-
-export interface PipelineStep {
-  id: string;
-  status: string;
-  note?: string;
-  error?: string;
-  result?: unknown;
-}
-
-export interface PipelineResult {
-  status: string;
-  steps: PipelineStep[];
-  elapsedMs: number;
-  hint: string;
 }
 
 export interface ObsidianDoc {
