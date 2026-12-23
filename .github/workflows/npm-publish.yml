@@ -1,12 +1,18 @@
 name: Publish to npm
 
+# 发布通道：Trusted Publishing（GitHub OIDC，零 token）
+#   npm 已限制「绕过 2FA 的 token」直接发布；替代方案是在 npmjs.com 给包配 Trusted Publisher。
+#   一次性绑定（需要 npm 账号 2FA）：
+#     npx -y npm@11.15.0 trust github nx-kn --file npm-publish.yml --repo On-DevPlan/nx-kn --allow-publish
+#   配好后本流水线不引用任何 npm 发布令牌秘密。
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write   # 打 tag 需要
-  id-token: write   # --provenance 签名需要（OIDC）
+  id-token: write   # Trusted Publishing 换票需要（OIDC）
 
 jobs:
   publish:
@@ -18,10 +24,17 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: pnpm/action-setup@v4
+        with:
+          # 必须与 package.json 的 packageManager 完全一致：
+          # pnpm/action-setup@v4 在两者不一致时会直接抛错（Multiple versions of pnpm specified）。
+          # 改 package.json 的 pnpm 版本时，这里要同步改。
+          version: 10.33.0
+
       - uses: actions/setup-node@v4
         with:
+          # 不给 setup-node 配 npm registry 地址：它会生成带 _authToken 的 .npmrc，
+          # 残留令牌会覆盖 OIDC 通道，报错看起来仍像旧令牌问题，误导排查方向。
           node-version: '22'
-          registry-url: 'https://registry.npmjs.org'
           cache: 'pnpm'
 
       - run: pnpm install --frozen-lockfile
@@ -32,7 +45,6 @@ jobs:
 
       - run: pnpm run build
       - run: pnpm test
-
 
       - name: 读版本号
         id: pkg
@@ -54,8 +66,6 @@ jobs:
           else
             echo "published=false" >> $GITHUB_OUTPUT
           fi
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: 打 tag
         if: steps.check.outputs.tag_exists == 'false'
@@ -65,8 +75,46 @@ jobs:
           git tag -a "${{ steps.pkg.outputs.tag }}" -m "Release ${{ steps.pkg.outputs.tag }}"
           git push origin "${{ steps.pkg.outputs.tag }}"
 
-      - name: 发布
+      - name: 升级 npm（Trusted Publishing 需 npm ≥ 11.5.1）
+        # Node 22 自带 npm 10.9.x，不满足要求，必须显式升级。
+        # 注意：npm@latest 的 engines 要求 Node ≥ 22.22.2（npm 12.2.3 实测），
+        # setup-node 的 '22' 取最新 22.x，目前满足；升级 Node 主版本时留意这条约束。
+        run: npm install -g npm@latest
+
+      - name: OIDC 预检（Trusted Publishing；不打印令牌本体）
+        # 让 npm 自己走一遍 publish 的取票路径：--dry-run 不落盘、不发布，但 oidc() 照常执行。
+        # npm 的 OIDC 换票失败是「静默」的（lib/utils/oidc.js 把异常全 catch 掉，只在 verbose 记一行），
+        # 面上只剩 ENEEDAUTH，所以这里用 verbose 把 registry 的真实答复留下来。
+        run: |
+          set -u
+          if [ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ] || [ -z "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]; then
+            echo "::error::OIDC 环境缺失（检查 permissions: id-token: write）"
+            exit 1
+          fi
+
+          OUT=$(npm publish --dry-run --provenance --access public --loglevel verbose 2>&1 || true)
+          echo "$OUT" | grep -E 'npm (notice|verbose) (oidc|publish)|npm error' | sed 's/^/  /' | head -40
+
+          if echo "$OUT" | grep -q 'Successfully retrieved and set token'; then
+            echo "npm OIDC 换票: 成功 —— trusted publisher 已生效"
+            exit 0
+          fi
+
+          REASON=$(echo "$OUT" | grep -oE 'Failed token exchange request with body message: .*' | head -1)
+          if [ -z "$REASON" ]; then
+            REASON=$(echo "$OUT" | grep -oE 'oidc [^ ]*(Failed|Skipped).*' | head -1)
+          fi
+          if [ -z "$REASON" ]; then
+            REASON=$(echo "$OUT" | grep -m1 -E '^npm error' || echo "取票前就失败了，未见 oidc 相关日志")
+          fi
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ steps.check.outputs.published }}" = "false" ]; then
+            echo "::error::npm OIDC 换票失败：${REASON}"
+            echo "::error::真发布必然同样失败。先给 ${{ steps.pkg.outputs.name }} 配 Trusted Publisher（见本文件头部注释），再重跑本工作流。"
+            exit 1
+          fi
+          echo "::warning::npm OIDC 换票失败：${REASON} —— 本次版本已发布，不阻断；但下次发版会失败，需先配好 Trusted Publisher"
+
+      - name: 发布（OIDC，无 token）
         if: steps.check.outputs.published == 'false'
-        run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --provenance --access public --loglevel verbose
