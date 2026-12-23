@@ -4,6 +4,22 @@
 
 ## [Unreleased]
 
+### Added — `nx-kn prompt get` 基于知识库根现算运行时上下文（反馈第 2 轮）
+
+- `prompt get` 之前只输出随包 skill 原文；现在先在**知识库根**（自动解析，或 `--vault` 指定）
+  上跑一遍：`obsidian spec` 登记表 + 内置扫描未解析红链 → 把上下文嵌进 prompt 开头：
+  工作目录、规范文档绝对路径（存在标【存在】直接 Read / 缺失标【缺失】）、每条红链的出处文件 /
+  行号 / 该行原文（直接 Read 绝对路径）、RPress 嵌套目标路径（`A.md` 的 `[[bbb]]` →
+  `A/bbb.md`）与已生成的 frontmatter、以及可直接复制的脚本（`spec` / `repair --dry-run` /
+  `repair` / `check --snapshot` / `check --snapshot-before --new-file` / `scan`）。
+- 每条脚本都自动带 `cd "<知识库根>" &&` —— 执行命令前先切到对应工作目录；`prompt get` 自身
+  也用它作为扫描与目标路径的基准（不再依赖 cwd）。
+- 无 vault 配置时仍返回完整 SOP + 配置提示（不抛错）；`obsidian.repair` 的 RPress 落点计算
+  抽成 `rpressTargetFor`，repair 与 prompt 共用同一份口径。
+- 验证：`pnpm test` 全绿（312 单测 + smoke + lint + typecheck + build）：`prompt-get` 单测 +
+  2 条上下文用例（临时 vault 的 `[[bbb]]`→`A/bbb.md`、frontmatter、Read 路径、cd 脚本；
+  空红链 / 无 vault 不抛）；smoke 真实 CLI 输出上下文 + SOP、`--json` 的 `unresolved.targets`。
+
 ### Added — 内嵌 prompt：`nx-kn prompt get`
 
 - 新增 `nx-kn prompt get`（`http: GET /api/prompt`）：原样输出随包 skill

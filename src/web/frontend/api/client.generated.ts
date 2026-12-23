@@ -9,7 +9,6 @@ import type { z } from 'zod';
 import type {
   BootstrapAction,
   HealthAction,
-  PromptGetAction,
   RoutesAction,
   SkillInstallAction,
   StorePathAction,
@@ -46,6 +45,7 @@ import type {
   ObsidianTreeAction,
   ObsidianVaultsAction,
   ObsidianWriteAction,
+  PromptGetAction,
 } from '../../../modules/obsidian/actions/_manifest.generated.js';
 import type {
   ApiDocAction,
@@ -70,8 +70,6 @@ export interface ApiClient {
   bootstrap(): Promise<Awaited<ReturnType<InstanceType<typeof BootstrapAction>['run']>>>;
 /** 自检：存储可读、命令表可生成 */
   health(): Promise<Awaited<ReturnType<InstanceType<typeof HealthAction>['run']>>>;
-/** 原样输出内嵌的 kn-obsidian-repair-unresolved-links 标准 SOP（含 references/** 与 scripts/**），可直接喂给 claude -p 按 SOP 执行 */
-  promptGet(): Promise<Awaited<ReturnType<InstanceType<typeof PromptGetAction>['run']>>>;
 /** 列出 CLI 命令与 HTTP 路由的对照表 */
   routes(): Promise<Awaited<ReturnType<InstanceType<typeof RoutesAction>['run']>>>;
 /** 把随包 skill 装到 ~/.claude/skills；[name] / --group 二选一（都不传 = 默认）；--all 装全部并直接覆盖 */
@@ -120,6 +118,8 @@ export interface ApiClient {
   set(input?: z.input<InstanceType<typeof ObsidianSetAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianSetAction>['run']>>>;
 /** 取内容规范文档：不给 --doc 列出登记项；给了 --doc 直接输出该文档全文（skill 靠它拿「内容要求」） */
   spec(input?: z.input<InstanceType<typeof ObsidianSpecAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianSpecAction>['run']>>>;
+/** 输出内嵌的 kn-obsidian-repair-unresolved-links 标准 SOP（含 references/scripts）+ 知识库根现算上下文（工作目录、规范路径、未解析红链/目标/frontmatter、自带 cd 的脚本） */
+  promptGet(input?: z.input<InstanceType<typeof PromptGetAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof PromptGetAction>['run']>>>;
 /** 读取全部设置（store.json 的 settings 键） */
   settingsGet(): Promise<Awaited<ReturnType<InstanceType<typeof GetSettingsAction>['run']>>>;
 /** 写入设置（CLI 用 k=v 形式，可多个；面板发 JSON 裸键；白名单外的键会被拒绝） */
@@ -163,11 +163,6 @@ export function createApiClient(transport: Transport): ApiClient {
     async health() {
       const path = `/api/health`;
       return (await transport.request("GET", path)) as Awaited<ReturnType<InstanceType<typeof HealthAction>['run']>>;
-    },
-    // action: home.promptGet
-    async promptGet() {
-      const path = `/api/prompt`;
-      return (await transport.request("GET", path)) as Awaited<ReturnType<InstanceType<typeof PromptGetAction>['run']>>;
     },
     // action: home.routes
     async routes() {
@@ -372,6 +367,16 @@ export function createApiClient(transport: Transport): ApiClient {
       const query = q.toString();
       if (query) path += (path.includes('?')) ? '&' + query : '?' + query;
       return (await transport.request("GET", path)) as Awaited<ReturnType<InstanceType<typeof ObsidianSpecAction>['run']>>;
+    },
+    // action: obsidian.promptGet
+    async promptGet(input?: z.input<InstanceType<typeof PromptGetAction>['_input']>) {
+      const inp = input ?? ({} as z.input<InstanceType<typeof PromptGetAction>['_input']>);
+      let path = `/api/prompt`;
+      const q = new URLSearchParams();
+      if (inp["vault"] !== undefined) q.set("vault", String(inp["vault"]));
+      const query = q.toString();
+      if (query) path += (path.includes('?')) ? '&' + query : '?' + query;
+      return (await transport.request("GET", path)) as Awaited<ReturnType<InstanceType<typeof PromptGetAction>['run']>>;
     },
     // action: settings.get
     async settingsGet() {

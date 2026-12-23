@@ -566,7 +566,10 @@ nx-kn prompt get
 ```
 
 原样输出本文件（标准 SOP）与随包附带的 `references/**`、`scripts/**`（有就一起内嵌；
-当前附带 `references/10-project-mode.md`）——自包含、可直接喂给远程 agent：
+当前附带 `references/10-project-mode.md`），并在前面附上 **nx-kn 基于知识库根现算的执行上下文**：
+工作目录（知识库根）、规范文档登记（存在给绝对路径、缺的标出来）、当前未解析红链
+（出处文件/行号/该行原文 → 直接 Read；RPress 目标路径；已生成的 frontmatter）、以及每条都
+自带 `cd <知识库根> &&` 的 nx-kn 脚本。agent 拿到后直接 Read 对应文件、写目标笔记即可：
 
 ```bash
 claude --dangerously-skip-permissions -p "nx-kn是一个CLI 立刻执行 nx-kn prompt get 获得里面提示词 然后按照SOP进行执行"

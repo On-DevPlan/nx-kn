@@ -30,6 +30,31 @@ function sanitizeLinkPath(link: string): string[] {
     .filter(Boolean);
 }
 
+export interface RpressTargetInfo {
+  /** 相对 vault 根的目标路径（RPress 文件夹语法：A.md 的 [[bbb]] → A/bbb.md）。 */
+  target: string;
+  /** 出处文档的 basename 去扩展名（写进 bklink）。 */
+  sourceStem: string;
+  /** 目标笔记标题（链接最后一段清洗后的名字）。 */
+  title: string;
+}
+
+/**
+ * 计算 RPress 落点：出处 `A.md` 的 `[[bbb]]` → `A/bbb.md`（`a/b` 带路径链接按层级展开）。
+ * `repair` 与 `prompt get`（把目标路径嵌进提示词）共用这一处，落点口径不会分叉。
+ */
+export function rpressTargetFor(sourceRel: string, link: string): RpressTargetInfo {
+  const segs = sanitizeLinkPath(link);
+  const sourceStem = splitExt(baseName(sourceRel))[0]!;
+  const parent = parentOf(sourceRel);
+  const folder = parent ? `${parent}/${sourceStem}` : sourceStem;
+  return {
+    target: `${folder}/${segs.join('/')}.md`,
+    sourceStem,
+    title: segs[segs.length - 1] || sanitizeName(link),
+  };
+}
+
 export interface RepairTarget {
   link: string;
   source: string;
@@ -76,14 +101,10 @@ export async function repair({
     const sources = sourceFilter
       ? item.sources.filter((s) => s.file === sourceFilter)
       : item.sources;
-    const segs = sanitizeLinkPath(item.link);
 
     for (const src of sources) {
       const sourceRel = String(src.file);
-      const sourceStem = splitExt(baseName(sourceRel))[0]!;
-      const parent = parentOf(sourceRel);
-      const folder = parent ? `${parent}/${sourceStem}` : sourceStem;
-      const targetRel = `${folder}/${segs.join('/')}.md`;
+      const { target: targetRel, sourceStem, title } = rpressTargetFor(sourceRel, item.link);
       if (seen.has(targetRel)) continue;
 
       const record: RepairTarget = {
@@ -104,7 +125,6 @@ export async function repair({
         continue;
       }
 
-      const title = segs[segs.length - 1] || sanitizeName(item.link);
       const yaml = genFrontmatterYaml({ bklink: [sourceStem] });
       const body = `${yaml}\n\n# ${title}\n`;
       await fsp.mkdir(dirname(abs), { recursive: true });

@@ -77,7 +77,7 @@ CLI 与 Web 面板共享同一份 action 声明。
 | `nx-kn skill list` | 列出可装的 skill + group（含默认 install 标记；`groups.json` 缺失时降级到目录扫描） |
 | `nx-kn skill groups` | 列出可装的 group（key + skill 名列表 + summary） |
 | `nx-kn skill get [name] [ref]` | 导出 skill 上下文（正文 + 安装状态；不读本机 skill 目录的外部 agent 用它） |
-| `nx-kn prompt get` | 原样输出内嵌的 `kn-obsidian-repair-unresolved-links` 标准 SOP（`SKILL.md` + `references/**` + `scripts/**` 一次内嵌，自包含）；远程 agent 只需「执行 `nx-kn prompt get` 取得提示词并按 SOP 执行」，不必先装 skill |
+| `nx-kn prompt get [--vault <路径>]` | 输出内嵌的 `kn-obsidian-repair-unresolved-links` 标准 SOP（`SKILL.md` + `references/**` + `scripts/**`）**+ 基于知识库根现算的上下文**：工作目录（cwd）、规范登记与绝对路径、未解析红链（出处行→直接 Read、RPress 嵌套目标、frontmatter）、每条自带 `cd <根> &&` 的脚本；远程 agent「执行 `nx-kn prompt get` 照 SOP 做」即可，不必装 skill |
 | 任何命令 + `--json` | 机器可读输出（agent 模式） |
 | 任何命令 + `--store <path>` | 本次运行覆盖存储路径（测试防污染必用） |
 
@@ -139,9 +139,12 @@ CLI 与 Web 面板共享同一份 action 声明。
 **远程 `claude -p` 直接用内嵌 SOP**（不依赖 ~/.claude/skills）：
 
 ```bash
-nx-kn prompt get     # 原样输出 kn-obsidian-repair-unresolved-links 的 SOP + 随附 references/scripts
+nx-kn prompt get     # SOP + 随附 references/scripts + 基于知识库根现算的红链/目标/frontmatter/带 cd 脚本
 claude --dangerously-skip-permissions -p "nx-kn是一个CLI 立刻执行 nx-kn prompt get 获得里面提示词 然后按照SOP进行执行"
 ```
+
+`prompt get` 默认用自动解析的 vault 根作工作目录（obsidian 配置 → env → 第一个含 `.obsidian` 的
+kb 登记库 → cwd 上溯），也可 `--vault <路径>` 指定；所有嵌入的命令都先 `cd` 到该根再执行。
 
 **AI 按钮背后是一条命令**：`settings.aiCommand` 存命令模板（`{prompt}` 会被替换成提示词，
 没有占位则追加到末尾；也可以写成 JSON 数组避开引号转义），例如：
