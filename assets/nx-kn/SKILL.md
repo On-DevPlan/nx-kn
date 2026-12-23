@@ -77,7 +77,7 @@ CLI 与 Web 面板共享同一份 action 声明。
 | `nx-kn skill list` | 列出可装的 skill + group（含默认 install 标记；`groups.json` 缺失时降级到目录扫描） |
 | `nx-kn skill groups` | 列出可装的 group（key + skill 名列表 + summary） |
 | `nx-kn skill get [name] [ref]` | 导出 skill 上下文（正文 + 安装状态；不读本机 skill 目录的外部 agent 用它） |
-| `nx-kn prompt get [--vault <路径>]` | 输出内嵌的 `kn-obsidian-repair-unresolved-links` 标准 SOP（`SKILL.md` + `references/**` + `scripts/**`）**+ 基于知识库根现算的上下文**：工作目录（cwd）、规范登记与绝对路径、未解析红链（出处行→直接 Read、RPress 嵌套目标、frontmatter）、每条自带 `cd <根> &&` 的脚本；远程 agent「执行 `nx-kn prompt get` 照 SOP 做」即可，不必装 skill |
+| `nx-kn prompt get [--vault <路径>]` | 输出**精简版**红链修复提示词（`PROMPT.md`，流程/要求 ≤2000 字）+ 基于知识库根现算的上下文：工作目录（cwd）、未解析红链（出处→直接 Read、RPress 目标、frontmatter）、每条自带 `cd <根> &&` 的校验命令；远程 agent「执行 `nx-kn prompt get` 照做」即可，不必装 skill |
 | 任何命令 + `--json` | 机器可读输出（agent 模式） |
 | 任何命令 + `--store <path>` | 本次运行覆盖存储路径（测试防污染必用） |
 
@@ -136,10 +136,10 @@ CLI 与 Web 面板共享同一份 action 声明。
   出处 `日常/如何入门.md` 里的 `[[动画直觉]]` 未解析时，创建 `日常/如何入门/动画直觉.md`。
   `[[a/b]]` 这种带路径的链接按层级展开。先 `--dry-run` 看计划再落盘。
 
-**远程 `claude -p` 直接用内嵌 SOP**（不依赖 ~/.claude/skills）：
+**远程 `claude -p` 直接用 prompt get**（不依赖 ~/.claude/skills）：
 
 ```bash
-nx-kn prompt get     # SOP + 随附 references/scripts + 基于知识库根现算的红链/目标/frontmatter/带 cd 脚本
+nx-kn prompt get     # 精简提示词（流程/要求）+ 基于知识库根现算的红链/目标/frontmatter/校验命令
 claude --dangerously-skip-permissions -p "nx-kn是一个CLI 立刻执行 nx-kn prompt get 获得里面提示词 然后按照SOP进行执行"
 ```
 

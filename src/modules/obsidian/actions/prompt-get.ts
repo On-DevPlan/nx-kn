@@ -1,8 +1,8 @@
-// obsidian.promptGet —— 内嵌的 kn-obsidian-repair-unresolved-links 标准 SOP + 知识库根现场。
+// obsidian.promptGet —— 精简版红链修复提示词（PROMPT.md）+ 知识库根现场。
 //
-// `nx-kn prompt get` 把随包 skill 原文与「基于知识库根现算的执行上下文」原样吐出来：
-// 工作目录 / 规范文档路径 / 未解析红链（出处行、RPress 目标、frontmatter）/ 已带 cd 的脚本，
-// 远程 agent 直接「执行 nx-kn prompt get 然后照 SOP 做」即可，不用装 skill、不用先找库。
+// `nx-kn prompt get` 输出短的流程/要求 + 基于知识库根现算的执行上下文：
+// 工作目录 / 未解析红链（出处、RPress 目标、frontmatter）/ 自带 cd 的校验命令，
+// 远程 agent 直接「执行 nx-kn prompt get 然后照做」即可，不用装 skill、不用先找库。
 import { z } from 'zod';
 import { action } from '../../../runtime/action-decorator.js';
 import { ActionBase, type ActionInput } from '../../../runtime/action-base.js';
@@ -18,7 +18,7 @@ export class PromptGetAction extends ActionBase<typeof input> {
     cli: ['prompt', 'get'],
     http: ['GET', '/api/prompt'],
     summary:
-      '输出内嵌的 kn-obsidian-repair-unresolved-links 标准 SOP（含 references/scripts）+ 知识库根现算上下文（工作目录、规范路径、未解析红链/目标/frontmatter、自带 cd 的脚本）',
+      '输出精简版红链修复提示词（流程/要求，约一屏）+ 知识库根现算上下文（工作目录、未解析红链/目标/frontmatter、自带 cd 的校验命令）',
     input,
     render: (r: { prompt?: string }) => r.prompt ?? '',
   })

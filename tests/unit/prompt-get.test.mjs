@@ -1,5 +1,6 @@
-// 内嵌 prompt（nx-kn prompt get）：skill 包原文（SKILL.md + references/** + scripts/**）
-// 必须能一次拼成自包含的提示词，并如实处理缺失资产。
+// 内嵌 prompt（nx-kn prompt get）：
+//   · 完整 skill 包（SKILL.md + references/** + scripts/**）仍可一次拼成自包含提示词（skill install 用）
+//   · prompt get 走精简提示词 PROMPT.md：流程与要求压到 ≤2000 字，只留「把红链当问题回答」的规范
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -7,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { clearCache } from '../../src/core/store.ts';
 import {
+  buildCompactPrompt,
   buildEmbeddedPrompt,
   EMBEDDED_PROMPT_SKILL,
 } from '../../src/core/skills/prompt.ts';
@@ -43,6 +45,43 @@ test('prompt get：SKILL.md 原文 + references 内嵌，自包含 SOP', async (
   assert.ok(!r.prompt.includes('-- install 状态 --'));
 });
 
+test('buildCompactPrompt：精简提示词 ≤2000 字，只讲流程与要求（无问卷/项目模式/反问）', async () => {
+  const r = await buildCompactPrompt();
+  assert.equal(r.status, 'ok');
+  assert.equal(r.skill, EMBEDDED_PROMPT_SKILL);
+  assert.equal(r.chars, r.prompt.length);
+  assert.deepEqual(
+    r.docs.map((d) => [d.ref, d.kind]),
+    [['PROMPT.md', 'sop']],
+  );
+  assert.ok(r.chars <= 2000, `精简提示词应 ≤2000 字，实际 ${r.chars}`);
+  // 用户要求的内容规则：把红链当问题、准确丰富、讲底层原理、不反问
+  assert.match(r.prompt, /把红链当作读者的真问题/);
+  assert.match(r.prompt, /准确、丰富/);
+  assert.match(r.prompt, /底层原理/);
+  assert.match(r.prompt, /不要反问用户/);
+  // 流程规则仍在
+  assert.match(r.prompt, /RPress 文件夹语法/);
+  assert.match(r.prompt, /frontmatter/);
+  assert.match(r.prompt, /passed=true/);
+  // 已删除的长文内容约束与重复描述不应回潮
+  for (const banned of ['问卷模式', '模式 A', '项目解读模式', '停下来问用户', '步骤 0.2', '并发模式']) {
+    assert.ok(!r.prompt.includes(banned), `精简提示词不应包含：${banned}`);
+  }
+  // 完整 SKILL.md 仍保留（skill install 用），不进入 prompt get
+  const full = await buildEmbeddedPrompt();
+  assert.ok(full.chars > r.chars * 5, '完整 SKILL.md 仍应保留，供 skill install 使用');
+});
+
+test('buildCompactPrompt：缺少 PROMPT.md 时报错，不返回空提示词', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'nx-kn-compact-'));
+  writeFileSync(join(dir, 'SKILL.md'), '# SOP\n');
+  await assert.rejects(
+    () => buildCompactPrompt('demo', { dir }),
+    /内嵌 prompt 找不到精简提示词资产/,
+  );
+});
+
 test('prompt get：references/** 与 scripts/** 里的文本都内嵌（脚本包成代码块，二进制跳过）', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'nx-kn-prompt-'));
   mkdirSync(join(dir, 'references'));
@@ -74,7 +113,6 @@ test('prompt get：skill 资产缺失时报错，不返回空提示词', async (
   );
 });
 
-
 function tmpStore() {
   const dir = mkdtempSync(join(tmpdir(), 'nx-kn-prompt-store-'));
   process.env.NX_KN_STORE = join(dir, 'store.json');
@@ -84,7 +122,7 @@ function tmpStore() {
   return dir;
 }
 
-test('buildRepairPrompt：基于知识库根现扫红链，嵌入目标/frontmatter/Read 路径/带 cd 脚本', async () => {
+test('buildRepairPrompt：精简上下文（红链/目标/frontmatter/校验命令）+ 精简提示词 ≤2000 字', async () => {
   tmpStore();
   const vault = mkdtempSync(join(tmpdir(), 'nx-kn-prompt-vault-'));
   mkdirSync(join(vault, '.obsidian'));
@@ -106,7 +144,7 @@ test('buildRepairPrompt：基于知识库根现扫红链，嵌入目标/frontmat
   assert.equal(r.cwd, vault);
   assert.equal(r.chars, r.prompt.length);
   const contentSpec = r.specs.find((d) => d.key === 'content');
-  assert.ok(contentSpec, 'content 规范要出现在上下文里');
+  assert.ok(contentSpec, 'content 规范要出现在 specs 里');
   assert.equal(contentSpec.rel, 'nx-kn/base-content.md');
   assert.equal(contentSpec.exists, true);
   assert.equal(contentSpec.path, join(vault, 'nx-kn', 'base-content.md'));
@@ -126,32 +164,40 @@ test('buildRepairPrompt：基于知识库根现扫红链，嵌入目标/frontmat
   assert.match(t.frontmatter, /\ntags: \[\]\n/);
   assert.match(t.frontmatter, /\nbklink:\n  - "\[\[A\]\]"\n/);
 
-  // 上下文：工作目录 / 直接 Read / 规范绝对路径 / frontmatter / 自带 cd 的命令
+  // 上下文：工作目录 / 直接 Read 出处 / 直接 Write 目标 / 存在的规范给绝对路径 / 自带 cd 的校验命令
   const shellVault = vault.replace(/\\/g, '/');
   assert.match(r.context, /知识库根（工作目录）/);
   assert.ok(r.context.includes(`cd "${shellVault}"`));
-  assert.ok(r.context.includes(`直接 Read \`${join(vault, 'A.md')}\``));
-  assert.match(r.context, /该行：`\[\[bbb\]\]`/);
-  assert.ok(r.context.includes(`A/bbb.md`));
+  assert.ok(r.context.includes(`Read \`${join(vault, 'A.md')}\` 第 3 行`));
+  assert.ok(r.context.includes(`Write \`${join(vault, 'A', 'bbb.md')}\``));
+  assert.ok(r.context.includes('相对 `A/bbb.md`'));
   assert.ok(r.context.includes('bklink:'));
-  assert.match(r.context, /【存在】直接 Read/);
-  assert.ok(r.context.includes(`cd "${shellVault}" && nx-kn obsidian spec`));
-  assert.ok(r.context.includes(`cd "${shellVault}" && nx-kn obsidian repair --dry-run`));
+  assert.ok(r.context.includes(`\`${join(vault, 'nx-kn', 'base-content.md')}\``));
+  assert.ok(r.context.includes(`cd "${shellVault}" && nx-kn obsidian check --snapshot nxkn-snapshot.json`));
   assert.ok(
     r.context.includes(
       `cd "${shellVault}" && nx-kn obsidian check --snapshot-before nxkn-snapshot.json --new-file "A/bbb.md"`,
     ),
   );
-  // 完整 prompt = 上下文 + 原始 SOP + references 原文
-  assert.ok(r.prompt.startsWith('# nx-kn prompt get · 运行时上下文'));
-  assert.ok(r.prompt.includes(r.context));
-  assert.ok(r.prompt.includes('---\nname: kn-obsidian-repair-unresolved-links'));
-  assert.match(r.prompt, /RPress 文件夹语法/);
-  assert.match(r.prompt, /项目解读模式详解/);
-  assert.ok(r.docs.some((d) => d.ref === 'SKILL.md'));
+  assert.ok(r.context.includes(`cd "${shellVault}" && nx-kn obsidian scan --json`));
+
+  // 完整 prompt = 精简上下文 + 精简提示词；整段 ≤2000 字
+  assert.ok(r.prompt.startsWith('# nx-kn prompt get'));
+  assert.ok(r.prompt.startsWith(r.context));
+  assert.ok(r.prompt.includes('## 流程与要求'));
+  assert.match(r.prompt, /把红链当作读者的真问题/);
+  assert.match(r.prompt, /不要反问用户/);
+  assert.match(r.prompt, /底层原理/);
+  assert.ok(r.chars <= 2000, `prompt get 单红链样本应 ≤2000 字，实际 ${r.chars}`);
+  assert.ok(!r.prompt.includes('项目解读模式详解'));
+  assert.ok(!r.prompt.includes('问卷模式'));
+  assert.deepEqual(
+    r.docs.map((d) => [d.ref, d.kind]),
+    [['PROMPT.md', 'sop']],
+  );
 });
 
-test('buildRepairPrompt：没有未解析红链时给出「无红链」现场；未配置 vault 也返回完整 SOP', async () => {
+test('buildRepairPrompt：无红链给出「无红链」现场；未配置 vault 也返回精简提示词、不要求反问', async () => {
   tmpStore();
   const vault = mkdtempSync(join(tmpdir(), 'nx-kn-prompt-empty-'));
   mkdirSync(join(vault, '.obsidian'));
@@ -159,10 +205,14 @@ test('buildRepairPrompt：没有未解析红链时给出「无红链」现场；
   const empty = await buildRepairPrompt({ flagVault: vault });
   assert.equal(empty.unresolved.count, 0);
   assert.equal(empty.unresolved.targets.length, 0);
-  assert.match(empty.context, /目前没有未解析红链/);
-  assert.ok(empty.context.includes(`cd "${vault.replace(/\\/g, '/')}" && nx-kn obsidian repair --dry-run`));
+  assert.match(empty.context, /当前没有未解析红链/);
+  assert.ok(empty.context.includes(`cd "${vault.replace(/\\/g, '/')}" && nx-kn obsidian check --snapshot nxkn-snapshot.json`));
+  // 规范全部缺失时不列可选参考、不提示去问用户
+  assert.ok(!empty.context.includes('可选参考'));
+  assert.ok(!empty.context.includes('步骤 0.2'));
+  assert.ok(!empty.context.includes('问用户'));
 
-  // 无任何 vault 配置：不抛错，返回 SOP + 配置提示
+  // 无任何 vault 配置：不抛错，返回精简提示词 + 配置提示
   tmpStore();
   const bare = mkdtempSync(join(tmpdir(), 'nx-kn-prompt-bare-'));
   const prev = process.cwd();
@@ -173,7 +223,8 @@ test('buildRepairPrompt：没有未解析红链时给出「无红链」现场；
     assert.equal(r.cwd, null);
     assert.equal(r.unresolved.count, 0);
     assert.match(r.context, /未配置/);
-    assert.match(r.prompt, /# Obsidian 未解析双链补全/);
+    assert.match(r.prompt, /## 流程与要求/);
+    assert.ok(r.chars <= 2000, `无 vault 时也应 ≤2000 字，实际 ${r.chars}`);
   } finally {
     process.chdir(prev);
   }

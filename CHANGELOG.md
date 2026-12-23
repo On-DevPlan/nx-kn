@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+### Changed — `nx-kn prompt get` 精简提示词（反馈第 3 轮）
+
+- `prompt get` 不再内嵌完整的 `SKILL.md`（约 45KB）+ `references/10-project-mode.md`（约 18KB），
+  改用同目录的精简 `PROMPT.md`：只讲流程与要求，整段提示词（上下文 + 要求）≤2000 字。
+- 内容要求按用户反馈重写：把每条 `[[...]]` 当作读者提问，读出处上下文后直接写答案；要求准确、
+  丰富、不重复，尽可能讲清底层原理（机制、为什么、边界与取舍、例子）；不反问用户、不写元说明。
+  删去文章内容约束（模式 A/B/C/D 表、问卷模式、并发模板、项目解读模式、sanitization 表等）。
+- 运行时上下文同步压紧：知识库根 + 未解析红链（出处 Read 路径/行号、RPress 目标 Write 路径、
+  可照抄的 frontmatter）+ 自带 `cd` 的校验命令；规范文档只列已存在的作可选参考，缺失不再提示问用户。
+- 完整 `SKILL.md` / `references/10-project-mode.md` 保留给 `nx-kn skill install`，skill 安装内容不变。
+- 验证：`pnpm test` 全绿；新增 `buildCompactPrompt` 单测（≤2000 字、含关键要求、无已删长文/反问），
+  prompt-get 单测与 smoke 断言紧凑输出（单红链样本 ≤2000 字）。
+
 ### Added — `nx-kn prompt get` 基于知识库根现算运行时上下文（反馈第 2 轮）
 
 - `prompt get` 之前只输出随包 skill 原文；现在先在**知识库根**（自动解析，或 `--vault` 指定）

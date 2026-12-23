@@ -565,18 +565,20 @@ nx-kn 已把本 skill 包内嵌进 CLI：**不用先 `skill install`，也不用
 nx-kn prompt get
 ```
 
-原样输出本文件（标准 SOP）与随包附带的 `references/**`、`scripts/**`（有就一起内嵌；
-当前附带 `references/10-project-mode.md`），并在前面附上 **nx-kn 基于知识库根现算的执行上下文**：
-工作目录（知识库根）、规范文档登记（存在给绝对路径、缺的标出来）、当前未解析红链
-（出处文件/行号/该行原文 → 直接 Read；RPress 目标路径；已生成的 frontmatter）、以及每条都
-自带 `cd <知识库根> &&` 的 nx-kn 脚本。agent 拿到后直接 Read 对应文件、写目标笔记即可：
+`nx-kn prompt get` 输出的是**精简版提示词** `PROMPT.md`（流程与要求压到一屏、≤2000 字：把红链当读者
+提问、准确丰富地回答问题并讲清底层原理、不反问用户）**+ nx-kn 基于知识库根现算的执行上下文**：
+工作目录（知识库根）、可选参考规范（仅列已存在的）、当前未解析红链（出处文件/行号 → 直接 Read；
+RPress 目标路径；已生成的 frontmatter）、以及每条都自带 `cd <知识库根> &&` 的校验命令
+（`check --snapshot` / `check --snapshot-before --new-file` / `scan --json`）。agent 拿到后直接
+Read 出处、按目标路径写笔记并校验即可；完整的本文件与 `references/10-project-mode.md` 不再塞进 `prompt get`，
+只在 `nx-kn skill install kn-obsidian-repair-unresolved-links` 安装时落到 `~/.claude/skills/`：
 
 ```bash
-claude --dangerously-skip-permissions -p "nx-kn是一个CLI 立刻执行 nx-kn prompt get 获得里面提示词 然后按照SOP进行执行"
+claude --dangerously-skip-permissions -p "nx-kn是一个CLI 立刻执行 nx-kn prompt get 获得里面提示词 然后按照流程执行"
 ```
 
 > 本地已安装的情况仍可用 `nx-kn skill install kn-obsidian-repair-unresolved-links` 装到
-> `~/.claude/skills/`；两种用法拿到的是**同一份原文**（`assets/` 里这一份）。
+> `~/.claude/skills/`（完整 SOP + references）。
 
 ```bash
 # 默认 install（=本项目主 skill = nx-kn）—— 仅安装 nx-kn

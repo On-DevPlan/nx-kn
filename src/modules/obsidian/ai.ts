@@ -42,14 +42,14 @@ export async function ai({
     parts.push(String(prompt).trim());
   } else {
     parts.push(
-      '请按 kn-obsidian-repair-unresolved-links 的标准 SOP 修复本 vault 的未解析双链。',
-      `先执行 ${APP_NAME} prompt get 取得完整 SOP（自包含，含 references/scripts），再严格按 SOP 执行。`,
+      '请按 kn-obsidian-repair-unresolved-links 的流程修复本 vault 的未解析双链。',
+      `先执行 ${APP_NAME} prompt get 取得提示词（自包含：流程、红链目标、frontmatter、校验命令），再按它执行。`,
       `vault: ${vault || '（未设置）'}`,
     );
     if (file) parts.push(`优先处理文件: ${file}`);
     if (link) parts.push(`优先处理链接: [[${link}]]`);
     parts.push(
-      '步骤：先跑 nx-kn obsidian scan --json 看未解析列表；按本 skill 的 RPress 文件夹语法（出处 A.md → A/<链接>.md）用 nx-kn obsidian repair（先 --dry-run 预演，再落盘）创建，不要平铺到 source 同目录；最后用 nx-kn obsidian check 校验。',
+      '把红链当读者提问，读出处上下文后直接写答案；按 RPress 文件夹语法（出处 A.md → A/<链接>.md）落盘，不要平铺到 source 同目录，写完按提示词里的校验命令确认 passed=true。',
     );
   }
   const promptText = parts.join('\n');

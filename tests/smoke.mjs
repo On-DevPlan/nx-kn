@@ -29,7 +29,7 @@ test('version 输出裸版本号（可被 V=$(nx-kn version) 消费）', async (
   assert.match(stdout.trim(), /^\d+\.\d+\.\d+$/);
 });
 
-test('prompt get：基于知识库根现算上下文（红链/目标/frontmatter/自带 cd 的脚本）+ 原样 SOP', async () => {
+test('prompt get：基于知识库根现算的紧凑上下文（红链/目标/frontmatter/校验命令）+ 精简提示词', async () => {
   const { env, dir } = isolatedEnv();
   const vault = join(dir, 'vault');
   mkdirSync(join(vault, '.obsidian'), { recursive: true });
@@ -38,18 +38,25 @@ test('prompt get：基于知识库根现算上下文（红链/目标/frontmatter
   const shellVault = vault.replace(/\\/g, '/');
 
   const { stdout } = await run('prompt get', outEnv);
-  assert.match(stdout, /^# nx-kn prompt get · 运行时上下文（基于知识库根现算）/);
+  assert.match(stdout, /^# nx-kn prompt get\n/);
   assert.ok(stdout.includes(`知识库根（工作目录）：\`${vault}\``));
   assert.ok(stdout.includes(`cd "${shellVault}"`));
   assert.ok(stdout.includes('[[bbb]]'));
   assert.ok(stdout.includes('A/bbb.md'));
-  assert.ok(stdout.includes(`直接 Read \`${join(vault, 'A.md')}\``));
+  assert.ok(stdout.includes(`Read \`${join(vault, 'A.md')}\` 第 3 行`));
+  assert.ok(stdout.includes(`Write \`${join(vault, 'A', 'bbb.md')}\``));
   assert.match(stdout, /bklink:\n\s+- "\[\[A\]\]"/);
-  assert.ok(stdout.includes(`cd "${shellVault}" && nx-kn obsidian spec`));
-  assert.ok(stdout.includes(`cd "${shellVault}" && nx-kn obsidian repair --dry-run`));
-  assert.match(stdout, /# Obsidian 未解析双链补全/);
+  assert.ok(stdout.includes(`cd "${shellVault}" && nx-kn obsidian check --snapshot nxkn-snapshot.json`));
+  assert.ok(stdout.includes(`cd "${shellVault}" && nx-kn obsidian check --snapshot-before nxkn-snapshot.json --new-file "A/bbb.md"`));
+  assert.ok(stdout.includes(`cd "${shellVault}" && nx-kn obsidian scan --json`));
+  assert.match(stdout, /## 流程与要求/);
   assert.match(stdout, /RPress 文件夹语法/);
-  assert.match(stdout, /项目解读模式详解/);
+  assert.match(stdout, /把红链当作读者的真问题/);
+  assert.match(stdout, /不要反问用户/);
+  assert.match(stdout, /底层原理/);
+  assert.ok(stdout.length <= 2000, `prompt get 应精简到 ≤2000 字，实际 ${stdout.length}`);
+  assert.ok(!stdout.includes('项目解读模式详解'));
+  assert.ok(!stdout.includes('问卷模式'));
   assert.doesNotMatch(stdout, /^\{/);
 
   const r = JSON.parse((await run('prompt get --json', outEnv)).stdout);
@@ -59,16 +66,16 @@ test('prompt get：基于知识库根现算上下文（红链/目标/frontmatter
   assert.equal(r.cwd, vault);
   assert.equal(r.unresolved.count, 1);
   assert.equal(r.unresolved.targets[0].target, 'A/bbb.md');
-  assert.ok(r.docs.some((d) => d.ref === 'SKILL.md' && d.kind === 'sop'));
-  assert.ok(r.docs.some((d) => d.ref === 'references/10-project-mode.md'));
+  assert.ok(r.docs.some((d) => d.ref === 'PROMPT.md' && d.kind === 'sop'));
   assert.equal(r.chars, r.prompt.length);
+  assert.ok(r.chars <= 2000, `prompt get --json 的 prompt 应 ≤2000 字，实际 ${r.chars}`);
 
-  // 没配置 vault 的现场也要能拿到完整 SOP（不抛错）
+  // 没配置 vault 的现场也要能拿到精简提示词（不抛错）
   const bare = JSON.parse((await run('prompt get --json', env, mkdtempSync(join(tmpdir(), 'nx-kn-bare-')))).stdout);
   assert.equal(bare.status, 'ok');
   assert.equal(bare.vault, null);
   assert.match(bare.context, /未配置/);
-  assert.match(bare.prompt, /# Obsidian 未解析双链补全/);
+  assert.match(bare.prompt, /## 流程与要求/);
 });
 
 test('routes: 命令表含各域命令且带 HTTP 对照', async () => {

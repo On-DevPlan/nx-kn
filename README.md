@@ -111,10 +111,10 @@ nx-kn obsidian spec --doc content                        # 直接输出那份规
 
 配套的 `kn-obsidian-repair-unresolved-links` skill 是一份 SOP（`SKILL.md` + `references/`，
 脚本都收进了 nx-kn 命令）：它讲清 9 步流程和每个流程点该调哪条 nx-kn 命令，规范按需从 vault 取。
-不必安装 skill——SOP 已内嵌进 CLI，随时原样取出：
+不必安装 skill——`prompt get` 会输出精简版提示词（流程与要求一屏讲清）+ 知识库根现算上下文：
 
 ```bash
-nx-kn prompt get     # 标准 SOP + references/scripts + 基于知识库根现算的红链/目标/frontmatter/带 cd 脚本
+nx-kn prompt get     # 精简提示词（流程/要求）+ 基于知识库根现算的红链/目标/frontmatter/校验命令
 ```
 
 远程执行只要一条命令：

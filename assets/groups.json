@@ -8,7 +8,7 @@
     },
     "kn-obsidian-repair-unresolved-links": {
       "skills": ["kn-obsidian-repair-unresolved-links"],
-      "summary": "Obsidian 未解析双链补全：标准 SOP（SKILL.md + references/10-project-mode.md；扫描未解析双链 → 生成 frontmatter → 批量创建笔记 → 校验内部双链）；工具与规范都走 nx-kn CLI（obsidian spec / scan / frontmatter / check），`nx-kn prompt get` 可直接输出全文"
+      "summary": "Obsidian 未解析双链补全：标准 SOP（SKILL.md + references/10-project-mode.md；扫描未解析双链 → 生成 frontmatter → 批量创建笔记 → 校验内部双链）；工具与规范都走 nx-kn CLI（obsidian spec / scan / frontmatter / check），`nx-kn prompt get` 输出精简版提示词 PROMPT.md + 知识库根现算上下文"
     }
   }
 }

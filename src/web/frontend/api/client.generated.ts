@@ -118,7 +118,7 @@ export interface ApiClient {
   set(input?: z.input<InstanceType<typeof ObsidianSetAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianSetAction>['run']>>>;
 /** 取内容规范文档：不给 --doc 列出登记项；给了 --doc 直接输出该文档全文（skill 靠它拿「内容要求」） */
   spec(input?: z.input<InstanceType<typeof ObsidianSpecAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianSpecAction>['run']>>>;
-/** 输出内嵌的 kn-obsidian-repair-unresolved-links 标准 SOP（含 references/scripts）+ 知识库根现算上下文（工作目录、规范路径、未解析红链/目标/frontmatter、自带 cd 的脚本） */
+/** 输出精简版红链修复提示词（流程/要求，约一屏）+ 知识库根现算上下文（工作目录、未解析红链/目标/frontmatter、自带 cd 的校验命令） */
   promptGet(input?: z.input<InstanceType<typeof PromptGetAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof PromptGetAction>['run']>>>;
 /** 读取全部设置（store.json 的 settings 键） */
   settingsGet(): Promise<Awaited<ReturnType<InstanceType<typeof GetSettingsAction>['run']>>>;

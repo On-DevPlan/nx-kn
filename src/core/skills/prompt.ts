@@ -2,9 +2,9 @@
 // 拼成一段自包含的提示词正文。
 //
 // 为什么需要它：远程 / 临时会话里的 agent 不一定装过 ~/.claude/skills 下的
-// `kn-obsidian-repair-unresolved-links`。`nx-kn prompt get` 直接把 skill 包
-// 里的原文吐出来（SKILL.md + references + scripts，一次给全），agent 只需
-// 「执行 nx-kn prompt get 然后照 SOP 做」——不再依赖外部安装、也不丢参考文档。
+// `kn-obsidian-repair-unresolved-links`。两种取法：
+//   · buildEmbeddedPrompt：完整 skill 包原文（SKILL.md + references + scripts，skill install 用）
+//   · buildCompactPrompt：`prompt get` 用的精简 PROMPT.md（只留流程与要求，≤2000 字）
 import fsp from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
@@ -13,6 +13,9 @@ import { assetsDir } from './index.js';
 
 /** 内嵌 prompt 对应的 skill（与 assets/ 下的目录同名）。 */
 export const EMBEDDED_PROMPT_SKILL = 'kn-obsidian-repair-unresolved-links';
+
+/** `prompt get` 用的精简提示词资产（与完整 SKILL.md 并存，只留流程与要求）。 */
+export const COMPACT_PROMPT_FILE = 'PROMPT.md';
 
 /** 能内嵌为文本的文件扩展名；二进制 / 图片跳过。 */
 const TEXT_EXTS = new Set([
@@ -120,4 +123,29 @@ export async function buildEmbeddedPrompt(
 
   const prompt = parts.join('');
   return { status: 'ok', skill, prompt, chars: prompt.length, docs };
+}
+
+/**
+ * 组装 `prompt get` 的精简提示词：只读同目录的 `PROMPT.md`，不内嵌
+ * references/scripts —— 一屏讲清流程与要求（内容要求：如实回答问题、准确丰富、
+ * 讲底层原理、不反问），不再把完整的 45KB SOP 原文灌给 agent。
+ */
+export async function buildCompactPrompt(
+  skill: string = EMBEDDED_PROMPT_SKILL,
+  opts: { dir?: string } = {},
+): Promise<EmbeddedPrompt> {
+  const root = opts.dir ?? join(assetsDir(), skill);
+  const file = join(root, COMPACT_PROMPT_FILE);
+  if (!existsSync(file)) {
+    throw notFound(`内嵌 prompt 找不到精简提示词资产：${skill}/${COMPACT_PROMPT_FILE}`);
+  }
+  const content = await fsp.readFile(file, 'utf8');
+  const prompt = content.replace(/\r\n/g, '\n').trimEnd() + '\n';
+  return {
+    status: 'ok',
+    skill,
+    prompt,
+    chars: prompt.length,
+    docs: [{ ref: COMPACT_PROMPT_FILE, kind: 'sop', bytes: Buffer.byteLength(content, 'utf8') }],
+  };
 }

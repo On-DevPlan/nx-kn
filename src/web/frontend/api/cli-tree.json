@@ -612,7 +612,7 @@
           "action": {
             "id": "obsidian.promptGet",
             "module": "obsidian",
-            "summary": "输出内嵌的 kn-obsidian-repair-unresolved-links 标准 SOP（含 references/scripts）+ 知识库根现算上下文（工作目录、规范路径、未解析红链/目标/frontmatter、自带 cd 的脚本）",
+            "summary": "输出精简版红链修复提示词（流程/要求，约一屏）+ 知识库根现算上下文（工作目录、未解析红链/目标/frontmatter、自带 cd 的校验命令）",
             "usage": "prompt get",
             "http": "GET /api/prompt"
           },
