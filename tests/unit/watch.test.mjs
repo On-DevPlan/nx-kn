@@ -18,7 +18,7 @@ import {
   shouldSkipDirName,
   shouldWatchRelPath,
   watchTree,
-} from '../../src/core/watch.js';
+} from '../../src/core/watch.ts';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

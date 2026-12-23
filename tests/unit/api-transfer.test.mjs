@@ -12,10 +12,10 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
-import { clearCache } from '../../src/core/store.js';
-import { readZip } from '../../src/core/zip.js';
-import * as obsidian from '../../src/modules/obsidian/service.js';
-import { handleApi } from '../../src/runtime/api.js';
+import { clearCache } from '../../src/core/store.ts';
+import { readZip } from '../../src/core/zip.ts';
+import * as obsidian from '../../src/modules/obsidian/service.ts';
+import { handleApi } from '../../src/runtime/api.ts';
 
 function tmpData() {
   const dir = mkdtempSync(join(tmpdir(), 'nx-kn-transfer-'));

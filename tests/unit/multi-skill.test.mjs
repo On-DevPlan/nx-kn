@@ -43,7 +43,7 @@ test('groups.json: 每个 group 都有 SKILL.md 实际资产对应', () => {
 
 // ---- 2. loadGroups / runList / runGroups 的纯逻辑 ----
 test('loadGroups: manifest 模式下 defaultGroup = package.name', async () => {
-  const { loadGroups } = await import('../../src/runtime/skill.js');
+  const { loadGroups } = await import('../../src/core/skills/index.ts');
   const r = await loadGroups();
   assert.equal(r.source, 'manifest');
   assert.equal(r.defaultGroup, 'nx-kn');
@@ -53,7 +53,7 @@ test('loadGroups: manifest 模式下 defaultGroup = package.name', async () => {
 });
 
 test('runList: --json 输出包含 skills + groups + defaultGroup + source', async () => {
-  const { runList } = await import('../../src/runtime/skill.js');
+  const { runList } = await import('../../src/core/skills/index.ts');
   const r = await runList();
   assert.ok(Array.isArray(r.skills));
   assert.ok(r.skills.includes('nx-kn'));
@@ -67,7 +67,7 @@ test('runList: --json 输出包含 skills + groups + defaultGroup + source', asy
 });
 
 test('runList: 默认 install 只标一次（package.name 同名的那项）', async () => {
-  const { runList } = await import('../../src/runtime/skill.js');
+  const { runList } = await import('../../src/core/skills/index.ts');
   const r = await runList();
   const defaults = r.groups.filter((g) => g.isDefault);
   assert.equal(defaults.length, 1, 'isDefault 应当只有一个');
@@ -81,7 +81,7 @@ function makeTmpDir(label) {
 }
 
 test('runInstall: 无参（默认）= package.name', async () => {
-  const { runInstall } = await import('../../src/runtime/skill.js');
+  const { runInstall } = await import('../../src/core/skills/index.ts');
   const to = makeTmpDir('default');
   try {
     const r = await runInstall({ to });
@@ -95,7 +95,7 @@ test('runInstall: 无参（默认）= package.name', async () => {
 });
 
 test('runInstall: 显式 [name] 装指定 skill', async () => {
-  const { runInstall } = await import('../../src/runtime/skill.js');
+  const { runInstall } = await import('../../src/core/skills/index.ts');
   const to = makeTmpDir('explicit');
   try {
     const r = await runInstall({ name: 'kn-obsidian-repair-unresolved-links', to });
@@ -110,7 +110,7 @@ test('runInstall: 显式 [name] 装指定 skill', async () => {
 });
 
 test('runInstall: --group= 一键装一组', async () => {
-  const { runInstall } = await import('../../src/runtime/skill.js');
+  const { runInstall } = await import('../../src/core/skills/index.ts');
   const to = makeTmpDir('group');
   try {
     const r = await runInstall({ group: 'kn-obsidian-repair-unresolved-links', to });
@@ -125,7 +125,7 @@ test('runInstall: --group= 一键装一组', async () => {
 });
 
 test('runInstall: 互斥——[name] 与 --group 同时给报 INVALID_INPUT', async () => {
-  const { runInstall } = await import('../../src/runtime/skill.js');
+  const { runInstall } = await import('../../src/core/skills/index.ts');
   await assert.rejects(
     () => runInstall({ name: 'foo', group: 'nx-kn' }),
     (err) => {
@@ -137,7 +137,7 @@ test('runInstall: 互斥——[name] 与 --group 同时给报 INVALID_INPUT', as
 });
 
 test('runInstall: --group 空值报错', async () => {
-  const { runInstall } = await import('../../src/runtime/skill.js');
+  const { runInstall } = await import('../../src/core/skills/index.ts');
   await assert.rejects(
     () => runInstall({ group: '' }),
     (err) => {
@@ -149,7 +149,7 @@ test('runInstall: --group 空值报错', async () => {
 });
 
 test('runInstall: --group 以 "-" 开头报错（防误读 flag）', async () => {
-  const { runInstall } = await import('../../src/runtime/skill.js');
+  const { runInstall } = await import('../../src/core/skills/index.ts');
   await assert.rejects(
     () => runInstall({ group: '-flag' }),
     (err) => {
@@ -161,7 +161,7 @@ test('runInstall: --group 以 "-" 开头报错（防误读 flag）', async () =>
 });
 
 test('runInstall: 未知 group 报错并给出可用列表', async () => {
-  const { runInstall } = await import('../../src/runtime/skill.js');
+  const { runInstall } = await import('../../src/core/skills/index.ts');
   await assert.rejects(
     () => runInstall({ group: 'bogus' }),
     (err) => {
@@ -175,7 +175,7 @@ test('runInstall: 未知 group 报错并给出可用列表', async () => {
 });
 
 test('runInstall: 同一目录二次安装 skipped（幂等）', async () => {
-  const { runInstall } = await import('../../src/runtime/skill.js');
+  const { runInstall } = await import('../../src/core/skills/index.ts');
   const to = makeTmpDir('idempotent');
   try {
     const first = await runInstall({ name: 'kn-obsidian-repair-unresolved-links', to });
@@ -190,7 +190,7 @@ test('runInstall: 同一目录二次安装 skipped（幂等）', async () => {
 
 // ---- 4. 降级路径 ----
 test('降级：临时把 assets/groups.json 改名，runList source 回到 assets-dirs', async (t) => {
-  const { loadGroups } = await import('../../src/runtime/skill.js');
+  const { loadGroups } = await import('../../src/core/skills/index.ts');
   const backup = `${GROUPS_FILE}.bak-test`;
   const fs = await import('node:fs');
   fs.renameSync(GROUPS_FILE, backup);
@@ -216,7 +216,7 @@ test('schema 校验：缺 version 报错', async (t) => {
   t.after(() => {
     fs.renameSync(backup, GROUPS_FILE);
   });
-  const { loadGroups } = await import('../../src/runtime/skill.js');
+  const { loadGroups } = await import('../../src/core/skills/index.ts');
   await assert.rejects(
     () => loadGroups(),
     (err) => {
@@ -236,7 +236,7 @@ test('schema 校验：group 缺 skills 数组报错', async (t) => {
   t.after(() => {
     fs.renameSync(backup, GROUPS_FILE);
   });
-  const { loadGroups } = await import('../../src/runtime/skill.js');
+  const { loadGroups } = await import('../../src/core/skills/index.ts');
   await assert.rejects(
     () => loadGroups(),
     (err) => {
@@ -258,7 +258,7 @@ test('schema 校验：group 含非法 skill 名（路径穿越）报错', async 
   t.after(() => {
     fs.renameSync(backup, GROUPS_FILE);
   });
-  const { loadGroups } = await import('../../src/runtime/skill.js');
+  const { loadGroups } = await import('../../src/core/skills/index.ts');
   await assert.rejects(
     () => loadGroups(),
     (err) => {

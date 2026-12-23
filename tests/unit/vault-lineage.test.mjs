@@ -18,8 +18,8 @@ import {
   loadStore,
   normalize,
   standbyVaults,
-} from '../../src/core/store.js';
-import { add as kbAdd, resolveVaults } from '../../src/modules/kb/service.js';
+} from '../../src/core/store.ts';
+import { add as kbAdd, resolveVaults } from '../../src/modules/kb/service.ts';
 
 // sourcesDir() 跟着 store.json 走（见 core/paths.js），所以把 NX_KN_STORE 指到临时目录，
 // 就同时隔离了「库列表」与「采集产物」，不会碰到用户的真实数据。

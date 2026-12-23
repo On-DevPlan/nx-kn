@@ -7,8 +7,8 @@
 // 反过来，兜底绝不能顶掉用户明确给的值，所以顺序也要钉死。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveEmbeddingModel } from '../../src/modules/kb/service.js';
-import { DEFAULT_EMBEDDING, EMBEDDING_ENV } from '../../src/core/paths.js';
+import { resolveEmbeddingModel } from '../../src/modules/kb/service.ts';
+import { DEFAULT_EMBEDDING, EMBEDDING_ENV } from '../../src/core/paths.ts';
 
 // 每条用例都自行设置/还原环境变量，避免互相污染
 function withEnv(value, fn) {

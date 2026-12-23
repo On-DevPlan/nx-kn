@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseQuery, parseStatus } from '../../src/core/zg.js';
+import { parseQuery, parseStatus } from '../../src/core/zg.ts';
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src');
 
@@ -167,7 +167,7 @@ test('查询固定走 --fuse 与 --trace', () => {
   // 实测：`query "Scenario DSL 场景怎么写"` 不加 --fuse 时回来 3 组 × limit 条，
   // 大半是同一条的副本；加 --fuse 才是统一排序的列表。删掉这个 flag 不会报错，
   // 只会让结果悄悄变差——所以在此钉住（同 consistency.test.mjs 的读源码断言套路）。
-  const src = readFileSync(join(SRC, 'modules', 'kb', 'service.js'), 'utf8');
+  const src = readFileSync(join(SRC, 'modules', 'kb', 'ops.ts'), 'utf8');
   assert.match(src, /'--fuse'/, 'kb/service.js 的 query 必须带 --fuse');
   assert.match(src, /'--trace'/, 'query 必须带 --trace：多库合并要靠 score 排序，没有分数就只能瞎排');
   assert.match(src, /cwd: dir/, 'zg query 没有 root 参数，必须 cwd = vault 运行');
@@ -183,7 +183,7 @@ test('runZg: Windows 走外层引号 + windowsVerbatimArguments（空格参数�
   //   1) 命令行由我们自己带外层引号（cmd 的 /s 专门负责剥掉它）
   //   2) windowsVerbatimArguments 让 Node 原样传递、不再二次转义
   // （真实行为另有 tests/smoke.mjs 里对 zg 的实测回归盯着。）
-  const src = readFileSync(join(SRC, 'core', 'zg.js'), 'utf8');
+  const src = readFileSync(join(SRC, 'core', 'zg.ts'), 'utf8');
   assert.match(src, /windowsVerbatimArguments:\s*true/, '必须让 Node 原样传参，否则引号被二次转义');
   assert.match(src, /const line = `"\$\{/, '外层引号必须由我们自己加（cmd 的 /s 会剥掉它）');
 });

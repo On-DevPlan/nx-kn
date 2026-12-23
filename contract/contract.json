@@ -1,0 +1,394 @@
+{
+  "app": "nx-kn",
+  "version": "0.4.9",
+  "hash": "ca0dbcc4aa0a8673",
+  "actions": [
+    {
+      "id": "kb.query",
+      "cli": [
+        [
+          "query"
+        ],
+        [
+          "kb",
+          "query"
+        ]
+      ],
+      "http": "GET /api/kb/query",
+      "input": [
+        {
+          "name": "q",
+          "kind": "string",
+          "positional": true,
+          "required": true,
+          "desc": "用自然语言写的查询（位置参数）"
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "positional": false,
+          "required": false,
+          "desc": "最多返回多少条命中（默认 7）"
+        },
+        {
+          "name": "preview",
+          "kind": "string",
+          "positional": false,
+          "required": false,
+          "desc": "片段长度：none / short / full（默认 short）"
+        },
+        {
+          "name": "root",
+          "kind": "string",
+          "positional": false,
+          "required": false,
+          "desc": "只检索这一个目录（临时指定）"
+        },
+        {
+          "name": "engine",
+          "kind": "string",
+          "positional": false,
+          "required": false,
+          "desc": "召回引擎：auto（默认，zg 在就用 zg 否则内置关键词） / zg / fallback"
+        }
+      ],
+      "output": {
+        "k": "model",
+        "name": "KbQueryOutput",
+        "fields": [
+          {
+            "name": "status",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "engine",
+            "required": false,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "needIndex",
+            "required": false,
+            "type": {
+              "k": "bool"
+            }
+          },
+          {
+            "name": "query",
+            "required": false,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "hits",
+            "required": true,
+            "type": {
+              "k": "list",
+              "of": {
+                "k": "model",
+                "name": "KbQueryHit",
+                "fields": [
+                  {
+                    "name": "n",
+                    "required": true,
+                    "type": {
+                      "k": "number"
+                    }
+                  },
+                  {
+                    "name": "matchedBy",
+                    "required": true,
+                    "type": {
+                      "k": "list",
+                      "of": {
+                        "k": "string"
+                      }
+                    }
+                  },
+                  {
+                    "name": "score",
+                    "required": false,
+                    "type": {
+                      "k": "number"
+                    }
+                  },
+                  {
+                    "name": "path",
+                    "required": true,
+                    "type": {
+                      "k": "string"
+                    }
+                  },
+                  {
+                    "name": "start",
+                    "required": true,
+                    "type": {
+                      "k": "number"
+                    }
+                  },
+                  {
+                    "name": "end",
+                    "required": true,
+                    "type": {
+                      "k": "number"
+                    }
+                  },
+                  {
+                    "name": "heading",
+                    "required": false,
+                    "type": {
+                      "k": "string"
+                    }
+                  },
+                  {
+                    "name": "headingLevel",
+                    "required": false,
+                    "type": {
+                      "k": "number"
+                    }
+                  },
+                  {
+                    "name": "snippet",
+                    "required": true,
+                    "type": {
+                      "k": "string"
+                    }
+                  },
+                  {
+                    "name": "vault",
+                    "required": false,
+                    "type": {
+                      "k": "string"
+                    }
+                  },
+                  {
+                    "name": "vaultName",
+                    "required": false,
+                    "type": {
+                      "k": "string"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "name": "totalHits",
+            "required": false,
+            "type": {
+              "k": "number"
+            }
+          },
+          {
+            "name": "elapsedMs",
+            "required": false,
+            "type": {
+              "k": "number"
+            }
+          },
+          {
+            "name": "header",
+            "required": false,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "hint",
+            "required": false,
+            "type": {
+              "k": "string"
+            }
+          }
+        ]
+      },
+      "summary": "混合检索（zg 可用时精确 + 关键词 + 语义；zg 不可用时自动回退内置关键词），跨库按分合并"
+    },
+    {
+      "id": "settings.get",
+      "cli": [
+        [
+          "settings",
+          "get"
+        ]
+      ],
+      "http": "GET /api/settings",
+      "input": [],
+      "output": {
+        "k": "model",
+        "name": "GetSettingsOutput",
+        "fields": [
+          {
+            "name": "status",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "settings",
+            "required": true,
+            "type": {
+              "k": "map",
+              "of": {
+                "k": "unknown"
+              }
+            }
+          }
+        ]
+      },
+      "summary": "读取全部设置（store.json 的 settings 键）"
+    },
+    {
+      "id": "settings.set",
+      "cli": [
+        [
+          "settings",
+          "set"
+        ]
+      ],
+      "http": "POST /api/settings",
+      "input": [
+        {
+          "name": "pairs",
+          "kind": "array",
+          "positional": false,
+          "required": false,
+          "desc": "CLI 的 k=v 位置参数（可多个）"
+        },
+        {
+          "name": "lang",
+          "kind": "string",
+          "positional": false,
+          "required": false,
+          "desc": "语言设置（HTTP 裸键）"
+        },
+        {
+          "name": "theme",
+          "kind": "string",
+          "positional": false,
+          "required": false,
+          "desc": "主题设置（HTTP 裸键）"
+        }
+      ],
+      "output": {
+        "k": "model",
+        "name": "SetSettingsOutput",
+        "fields": [
+          {
+            "name": "status",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "skipped",
+            "required": false,
+            "type": {
+              "k": "bool"
+            }
+          },
+          {
+            "name": "settings",
+            "required": true,
+            "type": {
+              "k": "map",
+              "of": {
+                "k": "unknown"
+              }
+            }
+          }
+        ]
+      },
+      "summary": "写入设置（CLI 用 k=v 形式，可多个；面板发 JSON 裸键；白名单外的键会被拒绝）"
+    },
+    {
+      "id": "system.contract",
+      "cli": [
+        [
+          "contract"
+        ]
+      ],
+      "http": "GET /api/contract",
+      "input": [],
+      "output": {
+        "k": "model",
+        "name": "ContractOutput",
+        "fields": [
+          {
+            "name": "app",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "type": {
+              "k": "string"
+            }
+          },
+          {
+            "name": "hash",
+            "required": true,
+            "type": {
+              "k": "string"
+            },
+            "hint": "契约指纹（stableStringify 的 sha256 前 16 位）"
+          },
+          {
+            "name": "actions",
+            "required": true,
+            "type": {
+              "k": "list",
+              "of": {
+                "k": "model",
+                "name": "ContractAction",
+                "fields": [
+                  {
+                    "name": "id",
+                    "required": true,
+                    "type": {
+                      "k": "string"
+                    }
+                  },
+                  {
+                    "name": "http",
+                    "required": false,
+                    "type": {
+                      "k": "string"
+                    },
+                    "hint": "`METHOD /path`；纯 CLI 命令为 null"
+                  },
+                  {
+                    "name": "summary",
+                    "required": false,
+                    "type": {
+                      "k": "string"
+                    }
+                  },
+                  {
+                    "name": "output",
+                    "required": true,
+                    "type": {
+                      "k": "unknown"
+                    },
+                    "hint": "出参类型树（IR 原样透传，端侧通常不解析）"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "summary": "契约快照：带 output 的 action + 指纹（端侧据此对账自己是不是旧契约）"
+    }
+  ]
+}

@@ -19,7 +19,7 @@ import {
   resolveLinkTarget,
   sanitizeName,
   scanLineForLinks,
-} from '../../src/core/obsidian-links.js';
+} from '../../src/core/obsidian-links.ts';
 
 // ---- 空白字符集：Python 认的，JS trim() 不全认 ----
 

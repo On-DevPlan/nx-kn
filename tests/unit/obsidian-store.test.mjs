@@ -10,8 +10,8 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { clearCache, initialState, mutateStore, normalize } from '../../src/core/store.js';
-import * as obsidian from '../../src/modules/obsidian/service.js';
+import { clearCache, initialState, mutateStore, normalize } from '../../src/core/store.ts';
+import * as obsidian from '../../src/modules/obsidian/service.ts';
 
 // 每次测试都把 store 指到临时目录 + 清掉 env 兜底，绝不碰用户真实数据。
 function tmpData() {

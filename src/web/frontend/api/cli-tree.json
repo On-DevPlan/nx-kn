@@ -1,0 +1,805 @@
+{
+  "name": "",
+  "path": [],
+  "action": null,
+  "children": [
+    {
+      "name": "api",
+      "path": [
+        "api"
+      ],
+      "action": null,
+      "children": [
+        {
+          "name": "doc",
+          "path": [
+            "api",
+            "doc"
+          ],
+          "action": {
+            "id": "api.doc",
+            "module": "platform",
+            "summary": "OpenAPI 文档（从 action 声明自动生成）",
+            "usage": "api doc",
+            "http": "GET /api/api-docs"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "name": "contract",
+      "path": [
+        "contract"
+      ],
+      "action": {
+        "id": "system.contract",
+        "module": "platform",
+        "summary": "契约快照：带 output 的 action + 指纹（端侧据此对账自己是不是旧契约）",
+        "usage": "contract",
+        "http": "GET /api/contract"
+      },
+      "children": []
+    },
+    {
+      "name": "events",
+      "path": [
+        "events"
+      ],
+      "action": {
+        "id": "events",
+        "module": "platform",
+        "summary": "变更通知流：数据写入即推送（SSE 长连接；CLI 等价 NDJSON）",
+        "usage": "events",
+        "http": "GET /api/events"
+      },
+      "children": []
+    },
+    {
+      "name": "help",
+      "path": [
+        "help"
+      ],
+      "action": {
+        "id": "help",
+        "module": "platform",
+        "summary": "显示帮助：概览 / 模块 / 单条命令（--all 看全表；同 nx-kn <命令> --help）",
+        "usage": "help",
+        "http": null
+      },
+      "children": []
+    },
+    {
+      "name": "serve",
+      "path": [
+        "serve"
+      ],
+      "action": {
+        "id": "serve",
+        "module": "platform",
+        "summary": "启动 Web 面板（默认 :7881；--port N 改端口；--no-open 不开浏览器；--no-watch 关闭守护；端口上已有本面板则直接打开它；NX_SERVE_NO_OPEN=1 全局不开浏览器）",
+        "usage": "serve",
+        "http": null
+      },
+      "children": []
+    },
+    {
+      "name": "version",
+      "path": [
+        "version"
+      ],
+      "action": {
+        "id": "version",
+        "module": "platform",
+        "summary": "显示版本",
+        "usage": "version",
+        "http": null
+      },
+      "children": []
+    },
+    {
+      "name": "bootstrap",
+      "path": [
+        "bootstrap"
+      ],
+      "action": null,
+      "children": [
+        {
+          "name": "show",
+          "path": [
+            "bootstrap",
+            "show"
+          ],
+          "action": {
+            "id": "home.bootstrap",
+            "module": "home",
+            "summary": "一次取齐面板启动所需的全部上下文",
+            "usage": "bootstrap show",
+            "http": "GET /api/bootstrap"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "name": "health",
+      "path": [
+        "health"
+      ],
+      "action": {
+        "id": "home.health",
+        "module": "home",
+        "summary": "自检：存储可读、命令表可生成",
+        "usage": "health",
+        "http": "GET /api/health"
+      },
+      "children": []
+    },
+    {
+      "name": "pipeline",
+      "path": [
+        "pipeline"
+      ],
+      "action": {
+        "id": "home.pipeline",
+        "module": "home",
+        "summary": "一键流水线：抓取 → 更新索引（两步串联）。传目录/URL 未登记会自动登记；传源名只抓该源，索引仍是全局增量",
+        "usage": "pipeline",
+        "http": "POST /api/pipeline/run"
+      },
+      "children": []
+    },
+    {
+      "name": "routes",
+      "path": [
+        "routes"
+      ],
+      "action": {
+        "id": "home.routes",
+        "module": "home",
+        "summary": "列出 CLI 命令与 HTTP 路由的对照表",
+        "usage": "routes",
+        "http": "GET /api/routes"
+      },
+      "children": []
+    },
+    {
+      "name": "skill",
+      "path": [
+        "skill"
+      ],
+      "action": null,
+      "children": [
+        {
+          "name": "install",
+          "path": [
+            "skill",
+            "install"
+          ],
+          "action": {
+            "id": "home.skillInstall",
+            "module": "home",
+            "summary": "把随包 skill 装到 ~/.claude/skills；[name] / --group 二选一（都不传 = 默认）；--all 装全部并直接覆盖",
+            "usage": "skill install",
+            "http": "POST /api/skill/install"
+          },
+          "children": []
+        },
+        {
+          "name": "get",
+          "path": [
+            "skill",
+            "get"
+          ],
+          "action": {
+            "id": "home.skillGet",
+            "module": "home",
+            "summary": "导出 skill 上下文（prefix + 文档 + install 状态，供外部 agent 复制）",
+            "usage": "skill get",
+            "http": null
+          },
+          "children": []
+        },
+        {
+          "name": "groups",
+          "path": [
+            "skill",
+            "groups"
+          ],
+          "action": {
+            "id": "home.skillGroups",
+            "module": "home",
+            "summary": "列出可装的 group（key + skill 名列表 + summary）",
+            "usage": "skill groups",
+            "http": null
+          },
+          "children": []
+        },
+        {
+          "name": "list",
+          "path": [
+            "skill",
+            "list"
+          ],
+          "action": {
+            "id": "home.skillList",
+            "module": "home",
+            "summary": "列出可装的 skill / group（含默认 install 标记；groups.json 缺失时降级到目录扫描）",
+            "usage": "skill list",
+            "http": null
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "name": "store",
+      "path": [
+        "store"
+      ],
+      "action": null,
+      "children": [
+        {
+          "name": "path",
+          "path": [
+            "store",
+            "path"
+          ],
+          "action": {
+            "id": "home.store",
+            "module": "home",
+            "summary": "显示存储路径（可用环境变量覆盖）",
+            "usage": "store path",
+            "http": "GET /api/store"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "name": "obsidian",
+      "path": [
+        "obsidian"
+      ],
+      "action": null,
+      "children": [
+        {
+          "name": "ask",
+          "path": [
+            "obsidian",
+            "ask"
+          ],
+          "action": {
+            "id": "obsidian.ask",
+            "module": "obsidian",
+            "summary": "项目域提问的位置入口：定位/首次初始化 Base-<项目名>.md，把提问清洗后以 [[…]] 追加到根文档末尾（幂等）",
+            "usage": "obsidian ask",
+            "http": "POST /api/obsidian/ask"
+          },
+          "children": []
+        },
+        {
+          "name": "check",
+          "path": [
+            "obsidian",
+            "check"
+          ],
+          "action": {
+            "id": "obsidian.check",
+            "module": "obsidian",
+            "summary": "校验新笔记有没有引入新的未解析双链（--snapshot 存快照；--snapshot-before + --new-file 做差分）",
+            "usage": "obsidian check",
+            "http": "POST /api/obsidian/check"
+          },
+          "children": []
+        },
+        {
+          "name": "postcheck",
+          "path": [
+            "obsidian",
+            "postcheck"
+          ],
+          "action": {
+            "id": "obsidian.check",
+            "module": "obsidian",
+            "summary": "校验新笔记有没有引入新的未解析双链（--snapshot 存快照；--snapshot-before + --new-file 做差分）",
+            "usage": "obsidian postcheck",
+            "http": "POST /api/obsidian/check"
+          },
+          "children": []
+        },
+        {
+          "name": "export",
+          "path": [
+            "obsidian",
+            "export"
+          ],
+          "action": {
+            "id": "obsidian.export",
+            "module": "obsidian",
+            "summary": "把一个或多个项目导出成 zip（含 manifest.json：项目名 / project 绑定 / 逐文件 sha256；不含索引）",
+            "usage": "obsidian export",
+            "http": "POST /api/obsidian/export"
+          },
+          "children": []
+        },
+        {
+          "name": "frontmatter",
+          "path": [
+            "obsidian",
+            "frontmatter"
+          ],
+          "action": {
+            "id": "obsidian.frontmatter",
+            "module": "obsidian",
+            "summary": "生成新笔记的 frontmatter YAML 段（creatime / tags / bklink，可加 project=<项目根>、--spec <key> 链接规范文档）",
+            "usage": "obsidian frontmatter",
+            "http": "GET /api/obsidian/frontmatter"
+          },
+          "children": []
+        },
+        {
+          "name": "get",
+          "path": [
+            "obsidian",
+            "get"
+          ],
+          "action": {
+            "id": "obsidian.get",
+            "module": "obsidian",
+            "summary": "读取 obsidian 配置与解析后的路径（vault 来源、规范文档登记表、文档存在性）",
+            "usage": "obsidian get",
+            "http": "GET /api/obsidian"
+          },
+          "children": []
+        },
+        {
+          "name": "import",
+          "path": [
+            "obsidian",
+            "import"
+          ],
+          "action": {
+            "id": "obsidian.import",
+            "module": "obsidian",
+            "summary": "从 zip 导入项目（以 manifest 为准逐文件校验 sha256；同名项目默认拒绝，--force 覆盖并先整目录备份）",
+            "usage": "obsidian import",
+            "http": "POST /api/obsidian/import"
+          },
+          "children": []
+        },
+        {
+          "name": "projects",
+          "path": [
+            "obsidian",
+            "projects"
+          ],
+          "action": {
+            "id": "obsidian.projects",
+            "module": "obsidian",
+            "summary": "列出 vault 里 projects/ 下的项目树（每个项目的文档清单、根文档是否就位、未解析链接数；只读，不创建任何文件）",
+            "usage": "obsidian projects",
+            "http": "GET /api/obsidian/projects"
+          },
+          "children": []
+        },
+        {
+          "name": "read",
+          "path": [
+            "obsidian",
+            "read"
+          ],
+          "action": {
+            "id": "obsidian.read",
+            "module": "obsidian",
+            "summary": "读一篇 vault 笔记的内容（走与 scan 同一条解码链，GBK/BOM 免乱码；--from/--to 取行区间）",
+            "usage": "obsidian read",
+            "http": "GET /api/obsidian/read"
+          },
+          "children": []
+        },
+        {
+          "name": "scan",
+          "path": [
+            "obsidian",
+            "scan"
+          ],
+          "action": {
+            "id": "obsidian.scan",
+            "module": "obsidian",
+            "summary": "扫未解析双链（--project <项目根> 时只扫该项目的目录，多项目并发互不干扰；不带则扫全库）",
+            "usage": "obsidian scan",
+            "http": "POST /api/obsidian/scan"
+          },
+          "children": []
+        },
+        {
+          "name": "set",
+          "path": [
+            "obsidian",
+            "set"
+          ],
+          "action": {
+            "id": "obsidian.set",
+            "module": "obsidian",
+            "summary": "写入 obsidian 配置（vault=<绝对路径> / docs.<key>=<相对vault根的路径>，可多个；空值=注销该登记项；白名单外的键被拒绝）",
+            "usage": "obsidian set",
+            "http": "POST /api/obsidian"
+          },
+          "children": []
+        },
+        {
+          "name": "spec",
+          "path": [
+            "obsidian",
+            "spec"
+          ],
+          "action": {
+            "id": "obsidian.spec",
+            "module": "obsidian",
+            "summary": "取内容规范文档：不给 --doc 列出登记项；给了 --doc 直接输出该文档全文（skill 靠它拿「内容要求」）",
+            "usage": "obsidian spec",
+            "http": "GET /api/obsidian/spec"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "name": "settings",
+      "path": [
+        "settings"
+      ],
+      "action": null,
+      "children": [
+        {
+          "name": "get",
+          "path": [
+            "settings",
+            "get"
+          ],
+          "action": {
+            "id": "settings.get",
+            "module": "settings",
+            "summary": "读取全部设置（store.json 的 settings 键）",
+            "usage": "settings get",
+            "http": "GET /api/settings"
+          },
+          "children": []
+        },
+        {
+          "name": "set",
+          "path": [
+            "settings",
+            "set"
+          ],
+          "action": {
+            "id": "settings.set",
+            "module": "settings",
+            "summary": "写入设置（CLI 用 k=v 形式，可多个；面板发 JSON 裸键；白名单外的键会被拒绝）",
+            "usage": "settings set",
+            "http": "POST /api/settings"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "name": "kb",
+      "path": [
+        "kb"
+      ],
+      "action": null,
+      "children": [
+        {
+          "name": "add",
+          "path": [
+            "kb",
+            "add"
+          ],
+          "action": {
+            "id": "kb.add",
+            "module": "kb",
+            "summary": "把一个 vault 加进知识库列表（按绝对路径去重；可加多个，检索时一起搜）",
+            "usage": "kb add",
+            "http": "POST /api/kb/add"
+          },
+          "children": []
+        },
+        {
+          "name": "use",
+          "path": [
+            "kb",
+            "use"
+          ],
+          "action": {
+            "id": "kb.add",
+            "module": "kb",
+            "summary": "把一个 vault 加进知识库列表（按绝对路径去重；可加多个，检索时一起搜）",
+            "usage": "kb use",
+            "http": "POST /api/kb/add"
+          },
+          "children": []
+        },
+        {
+          "name": "index",
+          "path": [
+            "kb",
+            "index"
+          ],
+          "action": {
+            "id": "kb.index",
+            "module": "kb",
+            "summary": "对全部知识库建 / 增索引（默认增量、只收 md；--root 只处理一个；需 zg 引擎）",
+            "usage": "kb index",
+            "http": "POST /api/kb/index"
+          },
+          "children": []
+        },
+        {
+          "name": "list",
+          "path": [
+            "kb",
+            "list"
+          ],
+          "action": {
+            "id": "kb.list",
+            "module": "kb",
+            "summary": "列出已登记的知识库目录及其索引状态",
+            "usage": "kb list",
+            "http": "GET /api/kb/list"
+          },
+          "children": []
+        },
+        {
+          "name": "query",
+          "path": [
+            "kb",
+            "query"
+          ],
+          "action": {
+            "id": "kb.query",
+            "module": "kb",
+            "summary": "混合检索（zg 可用时精确 + 关键词 + 语义；zg 不可用时自动回退内置关键词），跨库按分合并",
+            "usage": "kb query",
+            "http": "GET /api/kb/query"
+          },
+          "children": []
+        },
+        {
+          "name": "remove",
+          "path": [
+            "kb",
+            "remove"
+          ],
+          "action": {
+            "id": "kb.remove",
+            "module": "kb",
+            "summary": "从知识库列表移除一个目录（只解除登记，不删磁盘上的索引）",
+            "usage": "kb remove",
+            "http": "POST /api/kb/remove"
+          },
+          "children": []
+        },
+        {
+          "name": "rm",
+          "path": [
+            "kb",
+            "rm"
+          ],
+          "action": {
+            "id": "kb.remove",
+            "module": "kb",
+            "summary": "从知识库列表移除一个目录（只解除登记，不删磁盘上的索引）",
+            "usage": "kb rm",
+            "http": "POST /api/kb/remove"
+          },
+          "children": []
+        },
+        {
+          "name": "status",
+          "path": [
+            "kb",
+            "status"
+          ],
+          "action": {
+            "id": "kb.status",
+            "module": "kb",
+            "summary": "知识库与索引状态（zg 可用性、各库笔记数、索引覆盖度、生效模型）",
+            "usage": "kb status",
+            "http": "GET /api/kb/status"
+          },
+          "children": []
+        },
+        {
+          "name": "watch",
+          "path": [
+            "kb",
+            "watch"
+          ],
+          "action": {
+            "id": "kb.watch",
+            "module": "kb",
+            "summary": "守护：常驻监听各库，笔记一变就自动跑增量索引（--on false 停止）",
+            "usage": "kb watch",
+            "http": "POST /api/kb/watch"
+          },
+          "children": [
+            {
+              "name": "status",
+              "path": [
+                "kb",
+                "watch",
+                "status"
+              ],
+              "action": {
+                "id": "kb.watchStatus",
+                "module": "kb",
+                "summary": "查看守护状态（是否在跑、监听哪些库、最近刷新记录）",
+                "usage": "kb watch status",
+                "http": "GET /api/kb/watch"
+              },
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "index",
+      "path": [
+        "index"
+      ],
+      "action": {
+        "id": "kb.index",
+        "module": "kb",
+        "summary": "对全部知识库建 / 增索引（默认增量、只收 md；--root 只处理一个；需 zg 引擎）",
+        "usage": "index",
+        "http": "POST /api/kb/index"
+      },
+      "children": []
+    },
+    {
+      "name": "query",
+      "path": [
+        "query"
+      ],
+      "action": {
+        "id": "kb.query",
+        "module": "kb",
+        "summary": "混合检索（zg 可用时精确 + 关键词 + 语义；zg 不可用时自动回退内置关键词），跨库按分合并",
+        "usage": "query",
+        "http": "GET /api/kb/query"
+      },
+      "children": []
+    },
+    {
+      "name": "status",
+      "path": [
+        "status"
+      ],
+      "action": {
+        "id": "kb.status",
+        "module": "kb",
+        "summary": "知识库与索引状态（zg 可用性、各库笔记数、索引覆盖度、生效模型）",
+        "usage": "status",
+        "http": "GET /api/kb/status"
+      },
+      "children": []
+    },
+    {
+      "name": "watch",
+      "path": [
+        "watch"
+      ],
+      "action": {
+        "id": "kb.watch",
+        "module": "kb",
+        "summary": "守护：常驻监听各库，笔记一变就自动跑增量索引（--on false 停止）",
+        "usage": "watch",
+        "http": "POST /api/kb/watch"
+      },
+      "children": [
+        {
+          "name": "status",
+          "path": [
+            "watch",
+            "status"
+          ],
+          "action": {
+            "id": "kb.watchStatus",
+            "module": "kb",
+            "summary": "查看守护状态（是否在跑、监听哪些库、最近刷新记录）",
+            "usage": "watch status",
+            "http": "GET /api/kb/watch"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "name": "crawl",
+      "path": [
+        "crawl"
+      ],
+      "action": null,
+      "children": [
+        {
+          "name": "add",
+          "path": [
+            "crawl",
+            "add"
+          ],
+          "action": {
+            "id": "crawl.add",
+            "module": "crawl",
+            "summary": "登记一个采集源：文档站 URL 或本地目录（如 Obsidian vault；产物落成 markdown 目录并自动登记为知识库）",
+            "usage": "crawl add",
+            "http": "POST /api/crawl/add"
+          },
+          "children": []
+        },
+        {
+          "name": "list",
+          "path": [
+            "crawl",
+            "list"
+          ],
+          "action": {
+            "id": "crawl.list",
+            "module": "crawl",
+            "summary": "列出采集源、引擎、上次抓取时间与页数",
+            "usage": "crawl list",
+            "http": "GET /api/crawl/list"
+          },
+          "children": []
+        },
+        {
+          "name": "remove",
+          "path": [
+            "crawl",
+            "remove"
+          ],
+          "action": {
+            "id": "crawl.remove",
+            "module": "crawl",
+            "summary": "解登记一个采集源（默认保留抓下来的文件与索引；--purge 连文件一起删）",
+            "usage": "crawl remove",
+            "http": "POST /api/crawl/remove"
+          },
+          "children": []
+        },
+        {
+          "name": "rm",
+          "path": [
+            "crawl",
+            "rm"
+          ],
+          "action": {
+            "id": "crawl.remove",
+            "module": "crawl",
+            "summary": "解登记一个采集源（默认保留抓下来的文件与索引；--purge 连文件一起删）",
+            "usage": "crawl rm",
+            "http": "POST /api/crawl/remove"
+          },
+          "children": []
+        },
+        {
+          "name": "run",
+          "path": [
+            "crawl",
+            "run"
+          ],
+          "action": {
+            "id": "crawl.run",
+            "module": "crawl",
+            "summary": "抓取采集源并落成 markdown（默认全部源；默认增量，只重写内容变更的页面）",
+            "usage": "crawl run",
+            "http": "POST /api/crawl/run"
+          },
+          "children": []
+        }
+      ]
+    }
+  ]
+}

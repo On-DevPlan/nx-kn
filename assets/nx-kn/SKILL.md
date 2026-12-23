@@ -10,9 +10,13 @@ description: 当需要检索本机 Obsidian 知识库（笔记全文 / 语义搜
 CLI 与 Web 面板共享同一份 action 声明。需要时还能把**文档站抓下来**清洗成 markdown、
 当作一个知识库一起检索。
 
+- 项目根（安装时注入，固定值）：`{{PROJECT_ROOT}}`
+- 召回引擎 **zg 是可选的**：装了就用（精确 + 关键词 + 语义三路），没装/被 `NX_KN_ZG=off`
+  关掉时 `query` 自动回退内置关键词检索——服务照常可用，只是没有语义召回。
+
 ## 核心不变量（违反会怎样）
 
-1. **一条 action 定义，三端同时暴露**——在 `src/modules/<域>/index.js` 里同时声明
+1. **一条 action 定义，三端同时暴露**——在 `src/modules/<域>/actions/*.ts` 里同时声明
    `cli` 路径与 `http` 路由。漏了 http 面板就没有这个操作；漏了 cli 则启动时
    registry 自检直接报错（「Web 操作必须有 CLI 等价」）。
 2. **失败抛错，业务结果返回 `{status}`**——「还没建索引」这类可决策的情形
@@ -49,9 +53,10 @@ CLI 与 Web 面板共享同一份 action 声明。需要时还能把**文档站�
 | `nx-kn kb add <vault路径> [--model M]` | 把一个 vault 加进知识库列表（按绝对路径去重；可加多个）。`kb use` 是同义别名 |
 | `nx-kn kb remove <vault路径>` | 从列表移除（只解除登记，不删索引；要删索引跑 `zg index <路径> --drop`） |
 | `nx-kn kb list` | 列出各库的笔记数 / 索引状态 / 生效模型 |
-| `nx-kn index [--rebuild] [--model M] [--types md,txt] [--root 路径]` | 对**全部库**建 / 增索引（默认只收 md）；不带 `--rebuild` 即**增量**；**换模型必须叠加 `--rebuild`** |
-| `nx-kn query "<问句>" [--limit N] [--preview none\|short\|full] [--root 路径]` | 跨全部库混合检索，按融合分合并；输出 `[库名] 相对路径:行号` + 片段 |
+| `nx-kn index [--rebuild] [--model M] [--types md,txt] [--root 路径]` | 对**全部库**建 / 增索引（默认只收 md）；不带 `--rebuild` 即**增量**；**换模型必须叠加 `--rebuild`**。**需要 zg**：zg 不可用时明确报错（query 仍可用回退引擎） |
+| `nx-kn query "<问句>" [--limit N] [--preview none\|short\|full] [--root 路径] [--engine auto\|zg\|fallback]` | 跨全部库混合检索，按融合分合并；输出 `[库名] 相对路径:行号` + 片段。**zg 没装/被 `NX_KN_ZG=off` 关掉时自动回退内置关键词检索**（结果 `engine: "fallback"`，只有字面命中） |
 | `nx-kn status` | zg 可用性 / 各库笔记数 / 索引覆盖度 / 生效模型 |
+| `nx-kn contract` | 契约快照：带 `output` 的 action + 指纹（端侧据此对账自己是不是旧契约）；`GET /api/contract` |
 | `nx-kn crawl add <url或本地目录> [--name N] [--engine E] [--enhance-level 0-3] [--agent A] [--match glob] [--max N]` | 登记一个**文档站或本地目录**采集源（只登记不抓不整理）。`E` = `skill-seekers`（默认，外部引擎）或 `node`（内置，仅文档站源）；本地目录源只支持 `skill-seekers` |
 | `nx-kn crawl run [--name N] [--engine E] [--rebuild]` | 抓取并清洗成 markdown；默认增量（内容未变的页面不重写）。`--engine` 可临时覆盖源上存的引擎 |
 | `nx-kn crawl list` | 采集源列表 + 上次抓取时间 / 页数 / 失败数 |
@@ -104,10 +109,11 @@ CLI 与 Web 面板共享同一份 action 声明。需要时还能把**文档站�
 **冷启动（还没有任何库、也没索引）——除装引擎外，全程不需要用户手动操作：**
 
 1. `nx-kn status --json` —— 先看现场：`zg.installed` / `configured` / 每个库的 `indexed`
-   - `zg.installed=false` → 这是**唯一**需要用户出手的一步：`npm install -g @zvec/zvec-grep`（Node ≥ 22）
+   - `zg.installed=false` → **不阻塞**：`query` 会自动回退内置关键词检索。想要语义召回才装
+     `npm install -g @zvec/zvec-grep`（Node ≥ 22）
    - `configured=false` → 手里还没有库，照第 2 步加一个
 2. `nx-kn kb add "<vault绝对路径>" --json` —— 登记目录。可多次添加，检索时一起搜
-3. `nx-kn index --json` —— 建索引。**不用给 `--model`**：会自动落到内置默认
+3. `nx-kn index --json` —— 建索引（**需要 zg**）。**不用给 `--model`**：会自动落到内置默认
    （本地离线模型），干净机器上也能一次跑通。要换模型才加 `--model M`，
    已建索引换模型必须叠加 `--rebuild`
 4. `nx-kn query "问题" --json` —— 取 `hits[]`。每条都带 `vault`（哪个库）、

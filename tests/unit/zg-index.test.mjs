@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { INDEX_DIR, hasIndex, indexDirOf } from '../../src/core/zg.js';
+import { INDEX_DIR, hasIndex, indexDirOf } from '../../src/core/zg.ts';
 
 function freshDir() {
   const root = mkdtempSync(join(tmpdir(), 'nx-kn-idx-'));

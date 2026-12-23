@@ -8,9 +8,9 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { clearCache } from '../../src/core/store.js';
-import { buildZip, readZip } from '../../src/core/zip.js';
-import * as obsidian from '../../src/modules/obsidian/service.js';
+import { clearCache } from '../../src/core/store.ts';
+import { buildZip, readZip } from '../../src/core/zip.ts';
+import * as obsidian from '../../src/modules/obsidian/service.ts';
 
 function tmpData() {
   const dir = mkdtempSync(join(tmpdir(), 'nx-kn-migrate-'));

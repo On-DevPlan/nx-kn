@@ -12,8 +12,8 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { clearCache } from '../../src/core/store.js';
-import * as obsidian from '../../src/modules/obsidian/service.js';
+import { clearCache } from '../../src/core/store.ts';
+import * as obsidian from '../../src/modules/obsidian/service.ts';
 
 function tmpData() {
   const dir = mkdtempSync(join(tmpdir(), 'nx-kn-project-name-'));

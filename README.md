@@ -14,6 +14,36 @@ pnpm start    # 构建并启动面板
 
 `--no-open` 只关这一次；`NX_SERVE_NO_OPEN=1`（`true` / `yes` / `on` 同义）则是**所有 nx-xx 项目共用**的全局开关，设为真值后 `serve` 完全不开浏览器。
 
+## 架构（v0.5：TS 前后端完全分离）
+
+- 后端：`src/runtime/`（CLI / HTTP / 注册表）+ `src/core/`（存储、zg 驱动、抓取、zip…）
+  + `src/modules/<域>/`（`actions/` 一条 action 一个文件，`base.ts`/`ops.ts` 是业务）
+- 前端：`src/web/frontend/`（`routes/*.ts` 声明路由、`pages/<名>/index.tsx` 页面本体、
+  `api/client.generated.ts` 是类型安全客户端）
+- 三端同源：一条 `@action` 同时派生 CLI 命令、HTTP 路由与前端 typed client 方法
+- 生成物入库、`pnpm test` 对账：`gen:actions`（清单）/ `gen:api`（apiclient + 命令树）/
+  `gen:dart`（契约快照 + Dart 客户端）
+
+```bash
+pnpm dev        # tsx 直跑后端 + vite 前端热更新
+pnpm test       # 行数/字符数门禁 + lint + typecheck + build + smoke + unit
+pnpm gen:dart   # 改了对端暴露的 action 后重新生成 contract/ 与 Dart 包
+```
+
+### zg 是可选的
+
+zg（zvec-grep）只负责「语义召回」。没装、或 `NX_KN_ZG=off` 时：
+
+- `query` 自动回退**内置关键词检索**（`engine: "fallback"`），服务照常可用；
+- `index` 明确报错（没有引擎就没有索引可建），不会静默跳过；
+- crawl / obsidian / settings / skill 完全不受影响。
+
+### Dart 客户端
+
+`contract/contract.json` 是契约快照（`GET /api/contract` 回的就是它），
+`contract/dart/` 是零依赖的 Dart 包（传输层由调用方注入）。声明了 `output` 的 action
+才会进契约——不对外就不在契约里。
+
 ## 它是什么
 
 把本机的若干 Obsidian vault 当成知识库，用 [zvec-grep](https://github.com/zvec-ai/zvec-grep)（CLI 名 `zg`）

@@ -8,7 +8,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
-import { buildZip, readZip, crc32, normalizeEntryName } from '../../src/core/zip.js';
+import { buildZip, readZip, crc32, normalizeEntryName } from '../../src/core/zip.ts';
 
 // 手工拼一个「不受 name 校验约束」的 zip：用来构造恶意条目（buildZip 会拒绝它们）
 function craftZip({ name, data, method = 0, crc = null, rawSize = null }) {

@@ -18,7 +18,7 @@ import {
   sameOrigin,
   sitemapCandidates,
   tidyMarkdown,
-} from '../../src/core/web.js';
+} from '../../src/core/web.ts';
 
 test('normalizeUrl：补全相对路径、剥掉 hash、拒绝非 http(s)', () => {
   assert.equal(normalizeUrl('/guide/x', 'https://a.com/docs/'), 'https://a.com/guide/x');

@@ -1,0 +1,52 @@
+/* 页面专属样式（features）：跟着页面走的样式，原子类与版式覆盖不到的部分。
+ *
+ * 现在只有一组：栏目管理（首页的 NavManager 拖拽）。
+ *
+ * 新页面的专属样式加在这里，按「/* ── 页面名 ── *​/」分段；
+ * 多个页面共用之后，把它升格进 assets/base.css 的原子类。
+ */
+
+/* ── 栏目管理（首页）：容器 + 拖拽 ─────────────────────
+   结构用版面表达、改结构用拖拽表达——所以这里只有把手、输入框与两个动作，
+   没有一排 上移/下移/移除 按钮（按钮越多越看不出「现在是什么结构」）。 */
+.grip {
+  width: 10px;
+  height: 14px;
+  flex: 0 0 auto;
+  cursor: grab;
+  background-image: radial-gradient(circle, var(--mid) 1px, transparent 1px);
+  background-size: 4px 4px;
+  opacity: 0.5;
+}
+.grip:active { cursor: grabbing; }
+.nav-title {
+  font: inherit;
+  font-size: var(--fs-core);
+  font-weight: 600;
+  min-width: 12ch;
+  padding: 2px 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px dashed var(--soft-2);
+}
+.nav-title:focus { outline: none; border-bottom-color: var(--ink); }
+.nav-group .colhead { display: flex; align-items: center; gap: 8px; }
+.nav-pool { padding: 8px 10px; background: var(--paper); border: var(--border); border-radius: var(--radius-btn); }
+/* 拖拽落点：一眼看出「松手会放到这儿」 */
+.nav-pool.drop-target,
+.nav-group.drop-target { outline: 2px dashed var(--ink); outline-offset: -2px; background: var(--soft); }
+.nav-group .colhead.drop-target { background: var(--soft); }
+.nav-row { padding: 0 8px; }
+.nav-row.dragging { opacity: 0.45; }
+.nav-list { display: flex; flex-direction: column; }
+/* 落点指示线：拖动时列表不重排，只在落点画一条横线，避免「拖出重算→一直闪」 */
+.drop-ind {
+  height: 0;
+  border-top: 2px solid var(--ink);
+  margin: 1px 6px;
+  border-radius: 1px;
+  flex: 0 0 auto;
+}
+/* 「隐藏」与分组同构，只是语气更弱：它是"不显示"的容器 */
+.nav-hidden .colhead { color: var(--mid); }
+.nav-hidden .row .name { color: var(--mid); }

@@ -4,7 +4,7 @@
 // 这条约定成立的前提是 normalize 真的把缺失键补齐——这里把它钉住。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { initialState, normalize, normalizeCrawl } from '../../src/core/store.js';
+import { initialState, normalize, normalizeCrawl } from '../../src/core/store.ts';
 
 test('initialState 含 crawl.sources（与 kb.vaults 分列）', () => {
   const s = initialState();

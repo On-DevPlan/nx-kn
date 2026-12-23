@@ -19,7 +19,7 @@ import {
   notFound,
   specError,
   toErrorPayload,
-} from '../../src/core/errors/index.js';
+} from '../../src/core/errors/index.ts';
 
 test('构造器产出的都是 NxError，且 code 就是指定的那个', () => {
   const cases = [

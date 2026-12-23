@@ -16,7 +16,7 @@ import {
   normalize,
   normalizeKb,
   storeRecovery,
-} from '../../src/core/store.js';
+} from '../../src/core/store.ts';
 
 test('normalizeKb: 旧结构（单值 vault）迁移为单元素数组', () => {
   const kb = normalizeKb({ vault: 'D:\\Notes\\MyVault' });

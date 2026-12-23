@@ -1,52 +1,50 @@
-// 模块注册表一致性：后端模块表 ↔ 前端视图表 必须两侧对齐。
+// 注册表与 action 契约的一致性断言。
 //
-// 背景见 registry.js 的注释：新增功能域要同时在 runtime/registry.js 与
-// web/frontend/registry.js 登记，漏任何一侧，面板就少一个 tab 或 CLI 少一组
-// 命令——而且没有任何运行时报错。这个文件把「漏登记」变成 CI 直接红。
-import { test } from 'node:test';
+// 这里**不再有**「页面清单 ↔ 组件表 ↔ 模块目录」三方对账 —— 那三方已经合成一个：
+// 页面由 src/web/frontend/routes/*.ts 这个文件系统事实决定（见 routes.test.mjs）。
+// 剩下的断言只关于 action：模块登记全不全、CLI/HTTP 是否成对、豁免名单是否两边一致。
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFile, readdir } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
+import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-function moduleDirs() {
-  return readdirSync(join(ROOT, 'src', 'modules'), { withFileTypes: true })
-    .filter((d) => d.isDirectory())
-    .map((d) => d.name);
-}
+const moduleDirs = (await readdir(join(ROOT, 'src/modules'), { withFileTypes: true }))
+  .filter((d) => d.isDirectory())
+  .map((d) => d.name)
+  .sort();
 
-function backendRegistry() {
-  return readFileSync(join(ROOT, 'src', 'runtime', 'registry.js'), 'utf8');
-}
-
-function frontendRegistry() {
-  return readFileSync(join(ROOT, 'src', 'web', 'frontend', 'registry.js'), 'utf8');
-}
-
-test('每个业务模块都登记进 runtime/registry.js', () => {
-  const src = backendRegistry();
-  const missing = moduleDirs().filter((m) => !src.includes(`modules/${m}/index.js`));
-  assert.deepEqual(missing, [], `模块没进 runtime/registry.js 的 MODULES: ${missing.join(', ')}`);
+test('src/modules 下每个目录都必须登记进运行时注册表（且不能多登记）', async () => {
+  const { MODULES } = await import('../../src/runtime/registry.ts');
+  assert.deepEqual(MODULES.map((m) => m.id).sort(), moduleDirs, '模块目录与 MODULES 必须一一对应');
 });
 
-test('每个业务模块都有对应的面板视图，且登记进 frontend/registry.js', () => {
-  const src = frontendRegistry();
-  const missing = moduleDirs().filter(
-    (m) => !src.includes(`modules/${m}/view.jsx`) || !src.includes(`id: '${m}'`)
-  );
-  assert.deepEqual(
-    missing,
-    [],
-    `模块缺 view.jsx 或没进 frontend/registry.js 的 VIEWS: ${missing.join(', ')}`
-  );
-});
+test('非 GET 操作必须有面板入口（前端引用了 action id 或路由路径）', async () => {
+  const { ACTIONS } = await import('../../src/runtime/registry.ts');
 
-test('每个模板声明的模块目录都真实存在（防拼写漂移）', () => {
-  const src = backendRegistry();
-  for (const m of moduleDirs()) {
-    // 反向断言由上一个测试覆盖；这里防的是 registry 里登记了幽灵模块名
-    assert.ok(src.includes(m), `runtime/registry.js 提及 ${m} 但 src/modules/ 下无此目录`);
+  // 扫整个 src/web：页面与壳都在这里，不再需要单独照顾 modules/<域>/view.*
+  const entries = await readdir(join(ROOT, 'src/web'), { recursive: true, withFileTypes: true });
+  const chunks = [];
+  for (const e of entries) {
+    if (!e.isFile()) continue;
+    if (!/\.(ts|tsx)$/.test(e.name)) continue;
+    chunks.push(await readFile(join(e.parentPath || join(ROOT, 'src/web'), e.name), 'utf8'));
+  }
+  const frontend = chunks.join('\n');
+
+  for (const a of ACTIONS) {
+    if (!a.http) continue;
+    const [method, pattern] = a.http;
+    if (method === 'GET' || method === 'HEAD') continue;
+
+    // 前端可能按 action id（typed client）或按路由路径（api()）调用
+    const routePrefix = pattern.replace(/\/:[\w-]+/g, '');
+    const refs = [a.id, routePrefix];
+    assert.ok(
+      refs.some((r) => frontend.includes(r)),
+      `写操作 ${a.id}（${method} ${pattern}）在面板前端找不到入口——补 UI，或声明为纯 CLI（不写 http）`
+    );
   }
 });

@@ -8,7 +8,7 @@
 // 所以：空 body 合法（很多 POST 不带参数），坏 body 必须 400。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { handleApi } from '../../src/runtime/api.js';
+import { handleApi } from '../../src/runtime/api.ts';
 
 // 一个够用的假 req：async iterable（body）+ method + headers。
 function fakeReq(method, body, headers = {}) {

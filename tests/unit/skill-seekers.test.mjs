@@ -17,7 +17,7 @@ import {
   describeCandidate,
   listMarkdownFiles,
   runSkillSeekers,
-} from '../../src/core/skill-seekers.js';
+} from '../../src/core/skill-seekers.ts';
 
 const envWith = (v) => ({ [SKILL_SEEKERS_ENV]: v });
 const toPosix = (p) => p.split(sep).join('/');

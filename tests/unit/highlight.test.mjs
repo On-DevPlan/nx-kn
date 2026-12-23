@@ -6,7 +6,7 @@
 // 只会让高亮悄悄变错（整段变黄 / 一个字不黄 / 该合并的碎成几段）。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { highlightTerms, splitHighlight } from '../../src/web/frontend/highlight.js';
+import { highlightTerms, splitHighlight } from '../../src/web/frontend/highlight.ts';
 
 test('highlightTerms：中文按 2-gram 切，单字与疑问词不进词表', () => {
   const terms = new Set(highlightTerms('登录页为什么提示超时'));

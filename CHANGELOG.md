@@ -4,6 +4,39 @@
 
 ## [Unreleased]
 
+### Changed — 用 nx-nx `server-cli-web` 模板彻底重建（前后端完全分离，TS）
+
+- **后端与前端各自成树**：后端 `src/runtime|core|modules`，前端 `src/web/frontend`
+  （`routes/*.ts` 声明路由 + `pages/<名>/index.tsx` 页面本体 + 生成的 typed client）。
+  一条 `@action` 同时派生 CLI 命令、HTTP 路由与前端方法——三端同源。
+- **全部源码 TypeScript**：zod 契约即契约，`pnpm typecheck` 覆盖 node 与 web 两侧。
+- **action 一条一个文件**：`src/modules/<域>/actions/<名>.ts`，由 `pnpm gen:actions`
+  收进清单；模块 `index.ts` 只做装配。
+- 面板重做：首页（项目信息 + CLI↔HTTP 对照 + 主题）、Obsidian（项目表格 + 抽屉）、
+  知识库（只做检索）、流水线（库/索引/守护 + 一键流水线）、资料采集、API 文档。
+
+### Added — zg 变成可选引擎
+
+- `NX_KN_ZG=off` 或本机没装 zg 时，`query` 自动回退**内置关键词检索**
+  （`core/fallback-search.ts`，同形 hits，`engine: "fallback"`），服务照常可用。
+- `index` 在 zg 不可用时明确报错（不是静默跳过）；crawl / obsidian / settings / skill
+  完全不受影响。
+- `query --engine auto|zg|fallback` 可显式指定引擎。
+
+### Added — 契约快照与 Dart 客户端自动生成（对齐 nx-kv）
+
+- `core/contract-types.ts` + `runtime/contract.ts` + `runtime/dartgen.ts`：
+  action 声明 `output` 即进契约；`pnpm gen:dart` 写 `contract/contract.json` 与
+  `contract/dart/**`（零依赖 Dart 包，传输层由调用方注入），两者入库。
+- `GET /api/contract`（CLI `contract`）：端侧据 `hash` 对账自己是不是旧契约。
+- `pnpm test` 里 `gen:dart --check` 对账新鲜度；`tests/unit/consistency.test.mjs`
+  钉住「只收声明 output 的 action」与「出参根必须是模型」。
+
+### Fixed
+
+- HTTP 请求体坏 JSON 一律 400（不再降级成空 body → 200「已保存」的假成功）。
+- 上传（`httpUpload`）时 query 参数也过同一套归一化（布尔/数字不再被当字符串拒）。
+
 ## [0.4.9] - 2026-12-12 skill 文档对齐实现
 
 ### Fixed
