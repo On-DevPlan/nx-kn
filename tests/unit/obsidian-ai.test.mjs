@@ -83,6 +83,23 @@ test('runCommand：成功返回 stdout/stderr，非零退出 ok=false', async ()
   assert.equal(bad.error, undefined);
 });
 
+test('runCommand：子进程 stdin 立即 EOF（读 stdin 的 CLI 不会等 3 秒报 no stdin data）', async () => {
+  const started = Date.now();
+  const r = await runCommand(
+    [
+      process.execPath,
+      '-e',
+      'process.stdin.resume();process.stdin.on("end",()=>{console.log("EOF");process.exit(0)});' +
+        'setTimeout(()=>{console.log("HUNG");process.exit(3)},2500)',
+    ],
+    { timeoutMs: 10_000 },
+  );
+  assert.equal(r.ok, true);
+  assert.equal(r.code, 0);
+  assert.match(r.stdout, /EOF/);
+  assert.ok(Date.now() - started < 2000, 'stdin 应立即 EOF，不能等子进程的 2.5s 兜底');
+});
+
 test('runCommand：空命令 / 找不到命令 / 超时 / 输出超限都有确定结果', async () => {
   const empty = await runCommand([]);
   assert.equal(empty.ok, false);
@@ -141,6 +158,32 @@ test('obsidian.ai：替换 {prompt}、cwd=vault、返回命令/退出码/输出'
   const parsed = JSON.parse(r.stdout.trim());
   assert.deepEqual(parsed.argv, ['修红链 [[bbb]]']);
   assert.equal(parsed.cwd.toLowerCase(), realpathSync(vault).toLowerCase());
+  assert.equal(r.warning, null, '有 {prompt} 占位时不应有告警');
+});
+
+test('obsidian.ai：模板缺 {prompt} 占位时返回 warning（提示词追加到末尾可能被 CLI 忽略）', async () => {
+  tmpEnv();
+  const vault = fakeVault();
+  await settings.set({
+    patch: {
+      aiCommand: nodeCommand([
+        '-e',
+        'console.log(JSON.stringify(process.argv.slice(1)))',
+        '已有提示词',
+      ]),
+    },
+  });
+  const r = await aiSvc.ai({ prompt: '修红链 [[bbb]]', flagVault: vault });
+  assert.equal(r.ok, true);
+  assert.match(r.warning || '', /没有 \{prompt\} 占位/);
+  assert.match(r.warning || '', /claude -p \{prompt\}/);
+  // 按既有约定仍追加到末尾，不抛错
+  assert.deepEqual(JSON.parse(r.stdout.trim()), ['已有提示词', '修红链 [[bbb]]']);
+
+  // 带占位时没有告警
+  await settings.set({ patch: { aiCommand: nodeCommand(['-e', 'process.exit(0)', '{prompt}']) } });
+  const clean = await aiSvc.ai({ prompt: 'x', flagVault: vault });
+  assert.equal(clean.warning, null);
 });
 
 test('obsidian.ai：不传 prompt 时用默认 RPress 修复提示词（带 file / link 上下文）', async () => {

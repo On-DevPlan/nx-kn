@@ -206,6 +206,8 @@ test('buildRepairPrompt：无红链给出「无红链」现场；未配置 vault
   assert.equal(empty.unresolved.count, 0);
   assert.equal(empty.unresolved.targets.length, 0);
   assert.match(empty.context, /当前没有未解析红链/);
+  assert.match(empty.context, /不要 Write 文件/);
+  assert.match(empty.context, /不要声称 passed=true/);
   assert.ok(empty.context.includes(`cd "${vault.replace(/\\/g, '/')}" && nx-kn obsidian scan --json`));
   // 规范全部缺失时不列可选参考、不提示去问用户
   assert.ok(!empty.context.includes('可选参考'));

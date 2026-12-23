@@ -101,12 +101,14 @@ export class ObsidianAiAction extends ActionBase<typeof aiInput> {
       stdout: z.string(),
       stderr: z.string(),
       error: z.string().nullable(),
+      warning: z.string().nullable(),
       prompt: z.string(),
     }),
     render: (r) =>
       [
         `命令: ${r.command}`,
         `退出码 ${r.exitCode} · ${r.ok ? '成功' : '失败'} · ${(r.elapsedMs / 1000).toFixed(1)}s`,
+        r.warning ? `警告: ${r.warning}` : null,
         r.stdout ? `输出:\n${r.stdout}` : null,
         r.stderr ? `错误输出:\n${r.stderr}` : null,
         r.error ? `错误: ${r.error}` : null,

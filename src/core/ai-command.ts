@@ -156,7 +156,15 @@ export function runCommand(
 
     let child: ChildProcess | undefined;
     try {
-      child = spawn(argv[0]!, argv.slice(1), { cwd, windowsHide: true, shell: false, env });
+      // stdin 必须 ignore：默认 pipe 且没人关它，会读 stdin 的 CLI（如 `claude -p`）
+      // 会等 3 秒后打一行 "no stdin data received" 警告；ignore 让子进程立刻看到 EOF。
+      child = spawn(argv[0]!, argv.slice(1), {
+        cwd,
+        windowsHide: true,
+        shell: false,
+        env,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
     } catch (err) {
       finish(1, String((err as { message?: string })?.message || err));
       return;

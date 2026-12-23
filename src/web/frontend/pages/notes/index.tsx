@@ -482,6 +482,14 @@ export default function NotesPage() {
             onChange={(e) => setAiCmd(e.target.value)}
           />
           <button className="btn small ghost" onClick={saveAiCmd}>保存命令</button>
+          {aiCmd.trim() && !aiCmd.includes('{prompt}') && (
+            <span
+              className="muted nowrap"
+              title="命令模板没有 {prompt} 占位：提示词会追加到命令末尾；若命令只认第一个位置参数（如 claude -p &quot;已有提示词&quot;），追加的提示词会被忽略，建议改成 claude -p {prompt}"
+            >
+              未含 {'{prompt}'} 占位
+            </span>
+          )}
           <span className="muted nowrap" title="单次 AI 命令的超时上限（服务端默认 20 分钟）">超时 20 分钟</span>
         </div>
       </div>
@@ -610,7 +618,9 @@ export default function NotesPage() {
           </div>
           <pre className="snippet-box" style={{ margin: 12 }}>
             {aiOut
-              ? [`$ ${aiOut.command}`, aiOut.stdout, aiOut.stderr, aiOut.error].filter(Boolean).join('\n')
+              ? [`$ ${aiOut.command}`, aiOut.warning ? `[警告] ${aiOut.warning}` : '', aiOut.stdout, aiOut.stderr, aiOut.error]
+                  .filter(Boolean)
+                  .join('\n')
               : aiLog || '等待输出…'}
           </pre>
         </div>
