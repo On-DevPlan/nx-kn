@@ -68,7 +68,8 @@ CLI 与 Web 面板共享同一份 action 声明。
 | `nx-kn obsidian delete <路径> [--purge]` | 删除文件或目录；默认移入 vault 的 `.trash`（Obsidian 可撤销），`--purge` 永久删 |
 | `nx-kn obsidian asset <附件相对路径>` | 读附件：HTTP 直接回字节（正确 content-type），CLI 只给路径 / 大小 / mime |
 | `nx-kn obsidian repair [--link L] [--source F] [--dry-run]` | **RPress 文件夹语法修红链**：出处 `A.md` 的 `[[bbb]]` → 建 `A/` 目录 + `A/bbb.md`（自动 frontmatter，bklink 指回出处） |
-| `nx-kn obsidian ai [--prompt P] [--file F] [--link L] [--timeout 秒]` | 按 `settings.aiCommand` 起 AI 子进程执行修复（如 `claude -p {prompt}`），返回命令 / 退出码 / 输出摘录 |
+| `nx-kn obsidian ai [--prompt P] [--file F] [--link L] [--timeout 秒]` | 按 `settings.aiCommand` 起 AI 子进程执行修复（如 `claude -p {prompt}`），返回命令 / 退出码 / 输出摘录；超时默认 1200 秒（20 分钟），上限 3600 |
+| `nx-kn obsidian ai-stream [--prompt P] [--file F] [--link L] [--timeout 秒]` | 同上，但把执行过程流式输出（HTTP SSE / CLI NDJSON：`start` / `stdout` / `stderr` / `done`）；面板「AI 修复红链」用这条，实时显示终端输出 |
 | `nx-kn obsidian scan [--project <项目根>] [--project-name <目录名>]` | 扫未解析双链（`--project` 只扫该项目目录，多项目并发互不干扰；不带则扫全库；输出里的 `via` 标明实际来源）。项目名三级解析：`--project-name` → 已有 `Base-*.md` 的 `project:` 绑定 → package.json/Cargo.toml/pyproject.toml/目录名推导，输出 `projectNameSource` 标明来源 |
 | `nx-kn obsidian frontmatter --link <文本> [--source <文件>] [--locate] [--spec <key>[,<key>…]] [--project <项目根>]` | 生成新笔记的 frontmatter YAML 段（creatime / tags / bklink，传 `--spec` 再多一段 `spec:` 规范文档链接），可直接当 Write content 开头；`--spec` 的 key 须先 `obsidian set docs.<key>=<相对路径>` 登记，未登记/文件缺失报错；`--project` 把文档绑到某个代码库（项目解读模式） |
 | `nx-kn obsidian check --new-file <相对路径> [--link <红链>]` | 写后验收（免快照）：判文件存在 / frontmatter 合规 / 未引入新红链 / 红链已解析，一条命令给出 `passed` + `conclusion`；失败时列出原因，修到 `passed=true` 为止 |
@@ -153,7 +154,11 @@ kb 登记库 → cwd 上溯），也可 `--vault <路径>` 指定；所有嵌入
 ```bash
 nx-kn settings set "aiCommand=claude -p {prompt}"
 nx-kn obsidian ai --file 日常/某篇.md --json    # 起子进程执行 repair skill，返回退出码与输出
+nx-kn obsidian ai-stream --file 日常/某篇.md    # 同上 + 流式输出（HTTP 面板走 SSE，CLI 走 NDJSON）
 ```
+
+单次 AI 命令默认超时 20 分钟（`--timeout` 可改，上限 3600 秒）；面板按钮走
+`POST /api/obsidian/ai/stream` 实时显示终端输出，不会被前端 30 秒短超时打断。
 
 Flutter 端（fr）通过 `contract/dart` 生成的零依赖客户端调用同一批接口，传输层由 app 注入；
 契约指纹对不上就是端侧跑在旧契约上。

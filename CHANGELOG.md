@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### Changed — AI 修复红链：超时 20 分钟 + 面板实时终端输出
+
+- AI 命令默认超时由 10 分钟改为 **20 分钟**（`DEFAULT_AI_TIMEOUT_SEC = 1200`，`--timeout` 可改，上限 3600）。
+- 新增 `obsidian.aiStream`（`POST /api/obsidian/ai/stream` SSE / CLI `obsidian ai-stream` NDJSON）：
+  子进程 stdout/stderr 逐块推送（`start` / `stdout` / `stderr` / `done`），支持 15s 心跳，
+  HTTP 连接断开时中止子进程；`runCommand` 新增 `onChunk`、`signal` 与跨 chunk UTF-8 安全解码。
+- 面板「AI 修复红链」改走流式接口：执行中实时显示 `$ 命令` 与终端输出（含已运行秒数），
+  执行完刷新目录树与红链列表；绕开 `api()` 的 30 秒总超时（此前长于 30s 即被浏览器判为
+  「请求超时」且看不到任何输出）。AI 命令行加「超时 20 分钟」提示。
+- 验证：新增超时默认值、`onChunk` / `signal` 单测与 HTTP SSE 流式集成测试（含未配置时 JSON 错误信封）。
+
 ### Changed — `nx-kn prompt get` 写后验收收敛（反馈第 4 轮）
 
 - `obsidian check` 新增**免快照写后验收**：只给 `--new-file <相对路径> [--link <红链>]` 一条命令，

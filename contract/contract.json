@@ -1,7 +1,7 @@
 {
   "app": "nx-kn",
   "version": "0.4.9",
-  "hash": "d71638d59c52b0e9",
+  "hash": "9b876130d9a9d2c3",
   "actions": [
     {
       "id": "kb.query",
@@ -245,7 +245,7 @@
           "kind": "number",
           "positional": false,
           "required": false,
-          "desc": "超时秒数（默认 600，上限 3600）"
+          "desc": "超时秒数（默认 1200 = 20 分钟，上限 3600）"
         },
         {
           "name": "vault",

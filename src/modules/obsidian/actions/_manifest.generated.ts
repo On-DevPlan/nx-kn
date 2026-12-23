@@ -23,6 +23,7 @@ import { ObsidianImportAction } from './obsidian-import.js';
 import { ObsidianProjectsAction } from './obsidian-projects.js';
 import { ObsidianReadAction } from './obsidian-read.js';
 import { ObsidianAiAction } from './obsidian-repair.js';
+import { ObsidianAiStreamAction } from './obsidian-repair.js';
 import { ObsidianRepairAction } from './obsidian-repair.js';
 import { ObsidianScanAction } from './obsidian-scan.js';
 import { ObsidianSetAction } from './obsidian-set.js';
@@ -48,6 +49,7 @@ export const ACTIONS: readonly (new (deps: Container) => ActionBase)[] = [
   ObsidianProjectsAction,
   ObsidianReadAction,
   ObsidianAiAction,
+  ObsidianAiStreamAction,
   ObsidianRepairAction,
   ObsidianScanAction,
   ObsidianSetAction,
@@ -73,6 +75,7 @@ export { ObsidianImportAction };
 export { ObsidianProjectsAction };
 export { ObsidianReadAction };
 export { ObsidianAiAction };
+export { ObsidianAiStreamAction };
 export { ObsidianRepairAction };
 export { ObsidianScanAction };
 export { ObsidianSetAction };

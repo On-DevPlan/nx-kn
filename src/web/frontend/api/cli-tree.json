@@ -535,6 +535,21 @@
           "children": []
         },
         {
+          "name": "ai-stream",
+          "path": [
+            "obsidian",
+            "ai-stream"
+          ],
+          "action": {
+            "id": "obsidian.aiStream",
+            "module": "obsidian",
+            "summary": "按 settings.aiCommand 起 AI 子进程并流式输出终端内容（HTTP SSE / CLI NDJSON；超时默认 20 分钟）",
+            "usage": "obsidian ai-stream",
+            "http": "POST /api/obsidian/ai/stream"
+          },
+          "children": []
+        },
+        {
           "name": "repair",
           "path": [
             "obsidian",

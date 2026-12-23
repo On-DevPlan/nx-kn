@@ -6,6 +6,7 @@
 // - AI 按钮只负责起子进程并把输出原样带回；提示词模板存在 settings.aiCommand。
 import { useCallback, useEffect, useState } from 'react';
 import { client } from '../shared.js';
+import { runObsidianAiStream, type AiResult, type AiStreamEvent } from '../../api/ai-stream.js';
 import { Spinner, useDialog, useToast } from '../../components/ui/index.js';
 import { CliHints } from '../../components/cli-hints/index.js';
 
@@ -77,17 +78,6 @@ interface RepairResult {
   note: string;
 }
 
-interface AiResult {
-  status: string;
-  ok: boolean;
-  command: string;
-  exitCode: number;
-  elapsedMs: number;
-  stdout: string;
-  stderr: string;
-  error: string | null;
-}
-
 function parentOf(dir: string): string {
   const i = dir.lastIndexOf('/');
   return i < 0 ? '' : dir.slice(0, i);
@@ -116,9 +106,19 @@ export default function NotesPage() {
   const [scan, setScan] = useState<ScanResult | null>(null);
   const [repairOut, setRepairOut] = useState('');
   const [aiOut, setAiOut] = useState<AiResult | null>(null);
+  const [aiLog, setAiLog] = useState('');
+  const [aiStartedAt, setAiStartedAt] = useState<number | null>(null);
+  const [aiNow, setAiNow] = useState<number>(0);
   const [aiCmd, setAiCmd] = useState('');
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
+
+  useEffect(() => {
+    if (busy !== 'ai') return;
+    setAiNow(Date.now());
+    const timer = setInterval(() => setAiNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [busy]);
 
   const fail = (e: unknown): void => toast(String((e as { message?: string }).message || e));
 
@@ -393,18 +393,28 @@ export default function NotesPage() {
   async function runAi() {
     setBusy('ai');
     setAiOut(null);
+    setAiLog('');
+    setAiStartedAt(Date.now());
     try {
-      const r = (await client.ai({
-        ...(open ? { file: open.file } : {}),
-        vault: vault || undefined,
-      })) as unknown as AiResult;
+      const r = await runObsidianAiStream(
+        { ...(open ? { file: open.file } : {}), vault: vault || undefined },
+        (ev: AiStreamEvent) => {
+          if (ev.type === 'start') setAiLog(`$ ${ev.command || ''}\n`);
+          else if (ev.type === 'stdout' || ev.type === 'stderr') setAiLog((s) => s + (ev.text || ''));
+          else if (ev.type === 'error') setAiLog((s) => `${s}${s ? '\n' : ''}[错误] ${ev.error || ''}\n`);
+          else if (ev.type === 'done' && ev.result) setAiOut(ev.result);
+        },
+      );
       setAiOut(r);
       toast(r.ok ? 'AI 命令执行完成' : `AI 命令失败（退出码 ${r.exitCode}）`);
       await loadTree(dir);
+      await scanLinks();
     } catch (e) {
       fail(e);
+      setAiLog((s) => `${s}${s ? '\n' : ''}[错误] ${String((e as { message?: string }).message || e)}`);
     } finally {
       setBusy('');
+      setAiStartedAt(null);
     }
   }
 
@@ -444,6 +454,7 @@ export default function NotesPage() {
               setScan(null);
               setRepairOut('');
               setAiOut(null);
+              setAiLog('');
               void loadTree('', e.target.value);
             }}
           >
@@ -471,6 +482,7 @@ export default function NotesPage() {
             onChange={(e) => setAiCmd(e.target.value)}
           />
           <button className="btn small ghost" onClick={saveAiCmd}>保存命令</button>
+          <span className="muted nowrap" title="单次 AI 命令的超时上限（服务端默认 20 分钟）">超时 20 分钟</span>
         </div>
       </div>
 
@@ -582,14 +594,24 @@ export default function NotesPage() {
         {repairOut && <pre className="snippet-box" style={{ margin: 12 }}>{repairOut}</pre>}
       </div>
 
-      {aiOut && (
+      {(aiOut || aiLog) && (
         <div className="card">
           <div className="colhead">
-            <span>AI 输出</span>
-            <span className="tag">{aiOut.ok ? '成功' : '失败'} · 退出码 {aiOut.exitCode} · {(aiOut.elapsedMs / 1000).toFixed(1)}s</span>
+            <span>AI 输出{aiOut ? '' : busy === 'ai' ? '（执行中…）' : '（未完成）'}</span>
+            {aiOut ? (
+              <span className="tag">{aiOut.ok ? '成功' : '失败'} · 退出码 {aiOut.exitCode} · {(aiOut.elapsedMs / 1000).toFixed(1)}s</span>
+            ) : (
+              <span className="tag">
+                {busy === 'ai' && aiStartedAt
+                  ? `已运行 ${Math.max(0, Math.floor((aiNow - aiStartedAt) / 1000))}s`
+                  : '无结果'}
+              </span>
+            )}
           </div>
           <pre className="snippet-box" style={{ margin: 12 }}>
-            {[`$ ${aiOut.command}`, aiOut.stdout, aiOut.stderr, aiOut.error].filter(Boolean).join('\n')}
+            {aiOut
+              ? [`$ ${aiOut.command}`, aiOut.stdout, aiOut.stderr, aiOut.error].filter(Boolean).join('\n')
+              : aiLog || '等待输出…'}
           </pre>
         </div>
       )}
