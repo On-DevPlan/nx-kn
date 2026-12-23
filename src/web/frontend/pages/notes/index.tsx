@@ -272,6 +272,58 @@ export default function NotesPage() {
     }
   }
 
+  /** 目录 / 附件（以及列表里的任意一条）都能从列表直接移动、删除。 */
+  function moveEntry(path: string) {
+    void dialog({
+      title: '重命名 / 移动',
+      message: '填新的相对路径（含扩展名）。改名不会自动修复其它笔记里的双链。',
+      input: true,
+      placeholder: path,
+      okText: '移动',
+    }).then(async (to) => {
+      if (!to || String(to) === path) return;
+      setBusy('move');
+      try {
+        await client.move({ from: path, to: String(to), vault: vault || undefined });
+        toast(`已移动到 ${to}`);
+        if (open && (open.file === path || open.file.startsWith(`${path}/`))) {
+          await openNote(open.file === path ? String(to) : `${to}${open.file.slice(path.length)}`);
+        }
+        if (asset && (asset.path === path || asset.path.startsWith(`${path}/`))) setAsset(null);
+        await loadTree(dir);
+      } catch (e) {
+        fail(e);
+      } finally {
+        setBusy('');
+      }
+    });
+  }
+
+  async function deleteEntry(path: string) {
+    const ok = await dialog({
+      title: '删除',
+      message: `把 ${path} 移入 .trash？Obsidian 里可撤销。`,
+      okText: '移入回收站',
+      danger: true,
+    });
+    if (!ok) return;
+    setBusy('delete');
+    try {
+      await client.delete({ path, purge: false, vault: vault || undefined });
+      toast(`已移入回收站: ${path}`);
+      if (open && (open.file === path || open.file.startsWith(`${path}/`))) {
+        setOpen(null);
+        setText('');
+      }
+      if (asset && (asset.path === path || asset.path.startsWith(`${path}/`))) setAsset(null);
+      await loadTree(dir);
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy('');
+    }
+  }
+
   async function newFolder() {
     const name = (await dialog({
       title: '新建目录',
@@ -448,6 +500,8 @@ export default function NotesPage() {
                   ) : (
                     <button className="btn small ghost" onClick={() => { setAsset(e); setOpen(null); }}>预览</button>
                   )}
+                  <button className="btn small ghost" disabled={!!busy} onClick={() => moveEntry(e.path)}>移动</button>
+                  <button className="btn small ghost" disabled={!!busy} onClick={() => void deleteEntry(e.path)}>删除</button>
                 </div>
               </div>
             ))}
