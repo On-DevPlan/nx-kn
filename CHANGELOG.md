@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### Fixed — AI 修复红链：子进程 stdin 立即 EOF + 缺 `{prompt}` 占位时给出告警
+
+- `runCommand` 起子进程改为 `stdio: ['ignore', 'pipe', 'pipe']`：此前 stdin 是没人关闭的
+  pipe，`claude -p` 会等 3 秒后打印 `Warning: no stdin data received in 3s` 再继续；现在立刻 EOF。
+- `settings.aiCommand` 模板不含 `{prompt}` 占位时（提示词按约定追加到末尾），`obsidian.ai` /
+  `obsidian.aiStream` 的返回新增 `warning` 字段并在 CLI 与面板 AI 输出里显示：若命令只认第一个
+  位置参数（如 `claude -p "已有提示词"`），追加的提示词会被静默丢弃，建议改成 `claude -p {prompt}`。
+  面板 AI 命令行在模板缺占位时也标「未含 {prompt} 占位」。
+- `nx-kn prompt get` 零红链现场改为明确收敛：直接回复「当前没有未解析红链（count: 0）」并结束，
+  不要 Write、不要跑 check、不要声称 `passed=true`（PROMPT.md 同步补一句）。
+
 ### Changed — AI 修复红链：超时 20 分钟 + 面板实时终端输出
 
 - AI 命令默认超时由 10 分钟改为 **20 分钟**（`DEFAULT_AI_TIMEOUT_SEC = 1200`，`--timeout` 可改，上限 3600）。

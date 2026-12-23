@@ -50,6 +50,8 @@ export interface AiPlan {
   vault: string | null;
   timeoutMs: number;
   cwd: string;
+  /** 配置告警（如模板缺 {prompt} 占位，提示词可能被 CLI 丢弃）；没有则为 null。 */
+  warning: string | null;
 }
 
 /** 准备一条 AI 命令：拼提示词、分词、替换 {prompt}（未配置时抛 badInput）。 */
@@ -83,7 +85,15 @@ export async function planAi({ prompt, file, link, timeout, flagVault }: AiOptio
 
   const tokens = tokenizeCommand(template);
   if (!tokens.length) throw badInput('settings.aiCommand 是空命令');
+  // 模板里有 {prompt} 才保证提示词落到该落的位置；没有就按约定追加到末尾——
+  // 但 claude 这类「第一个位置参数才是提示词」的 CLI 会静默丢弃追加的那一个，
+  // 所以给出明确告警（不抛错：`claude -p` 这种末尾追加本来就能用）。
+  const hasPlaceholder = tokens.includes('{prompt}');
   const argv = applyPrompt(tokens, promptText);
+  const warning = hasPlaceholder
+    ? null
+    : 'AI 命令模板没有 {prompt} 占位：提示词被追加到命令末尾；若命令只认第一个位置参数' +
+      '（如 claude -p "已有提示词"），追加的提示词会被忽略，建议改成 claude -p {prompt}';
   return {
     argv,
     command: displayArgv(argv),
@@ -91,6 +101,7 @@ export async function planAi({ prompt, file, link, timeout, flagVault }: AiOptio
     vault: vault || null,
     timeoutMs: aiTimeoutMs(timeout),
     cwd: vault || process.cwd(),
+    warning,
   };
 }
 
@@ -105,6 +116,7 @@ export interface AiResult {
   stdout: string;
   stderr: string;
   error: string | null;
+  warning: string | null;
   prompt: string;
 }
 
@@ -120,6 +132,7 @@ function resultOf(plan: AiPlan, r: RunCommandResult): AiResult {
     stdout: clip(r.stdout),
     stderr: clip(r.stderr),
     error: r.error || null,
+    warning: plan.warning,
     prompt: plan.promptText,
   };
 }

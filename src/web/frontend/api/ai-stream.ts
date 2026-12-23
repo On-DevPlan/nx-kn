@@ -13,6 +13,7 @@ export interface AiResult {
   stdout: string;
   stderr: string;
   error: string | null;
+  warning: string | null;
 }
 
 export interface AiStreamEvent {

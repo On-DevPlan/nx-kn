@@ -138,7 +138,9 @@ export async function buildRepairPrompt(opts: { flagVault?: string } = {}): Prom
   if (!hasVault || !vault) {
     out.push('- 未定位到可用的知识库根，未扫描红链；先按上面的提示配置 vault。');
   } else if (!targets.length) {
-    out.push('- 当前没有未解析红链。');
+    out.push(
+      '- 当前没有未解析红链。直接回复「当前没有未解析红链（count: 0）」并结束：不要 Write 文件、不要运行 check、不要声称 passed=true。',
+    );
   } else {
     out.push(
       `- 共 ${linkCount} 条链接 / ${targets.length} 个目标（RPress 文件夹语法：出处 \`A.md\` 的 \`[[bbb]]\` → \`A/bbb.md\`）`,
