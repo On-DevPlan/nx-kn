@@ -78,7 +78,7 @@ export interface ApiClient {
   store(): Promise<Awaited<ReturnType<InstanceType<typeof StorePathAction>['run']>>>;
 /** 项目域提问的位置入口：定位/首次初始化 Base-<项目名>.md，把提问清洗后以 [[…]] 追加到根文档末尾（幂等） */
   ask(input?: z.input<InstanceType<typeof ObsidianAskAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianAskAction>['run']>>>;
-/** 校验新笔记有没有引入新的未解析双链（--snapshot 存快照；--snapshot-before + --new-file 做差分） */
+/** 校验新笔记：--new-file 单独用 = 写后验收（免快照，直接给 passed/收敛结论）；--snapshot 存快照；--snapshot-before + --new-file 做差分 */
   check(input?: z.input<InstanceType<typeof ObsidianCheckAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianCheckAction>['run']>>>;
 /** 把一个或多个项目导出成 zip（含 manifest.json：项目名 / project 绑定 / 逐文件 sha256；不含索引） */
   export(input?: z.input<InstanceType<typeof ObsidianExportAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianExportAction>['run']>>>;
@@ -192,7 +192,7 @@ export function createApiClient(transport: Transport): ApiClient {
     async check(input?: z.input<InstanceType<typeof ObsidianCheckAction>['_input']>) {
       const inp = input ?? ({} as z.input<InstanceType<typeof ObsidianCheckAction>['_input']>);
       const path = `/api/obsidian/check`;
-      const body = { "snapshot": inp["snapshot"], "snapshot-before": inp["snapshot-before"], "new-file": inp["new-file"], "project": inp["project"], "project-name": inp["project-name"], "vault": inp["vault"] };
+      const body = { "snapshot": inp["snapshot"], "snapshot-before": inp["snapshot-before"], "new-file": inp["new-file"], "link": inp["link"], "project": inp["project"], "project-name": inp["project-name"], "vault": inp["vault"] };
       return (await transport.request("POST", path, body)) as Awaited<ReturnType<InstanceType<typeof ObsidianCheckAction>['run']>>;
     },
     // action: obsidian.export

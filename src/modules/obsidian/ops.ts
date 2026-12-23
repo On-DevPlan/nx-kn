@@ -23,6 +23,7 @@ import {
   resolvePaths,
   resolveVault,
 } from './base.js';
+import { verifyNewNote } from './verify.js';
 
 export function projectBindingOf(text: string): string | null {
   const fm = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(String(text));
@@ -473,6 +474,7 @@ export async function check({
   snapshot,
   snapshotBefore,
   newFile,
+  link,
   flagVault,
   project,
   projectName,
@@ -480,6 +482,7 @@ export async function check({
   snapshot?: string;
   snapshotBefore?: string;
   newFile?: string;
+  link?: string;
   flagVault?: string;
   project?: string;
   projectName?: string;
@@ -500,12 +503,39 @@ export async function check({
     return { status: 'ok', configured: true, mode: 'snapshot', vault, snapshot: target, count: Object.keys(map).length };
   }
 
-  if (!snapshotBefore || !newFile) {
-    throw badInput(
-      `用法: ${APP_NAME} obsidian check --snapshot <文件>  或  ${APP_NAME} obsidian check --snapshot-before <文件> --new-file <相对路径> —— 两者至少给一组`,
-    );
+  if (snapshotBefore) {
+    if (!newFile) {
+      throw badInput(
+        `用法: ${APP_NAME} obsidian check --snapshot <文件> | --snapshot-before <文件> --new-file <相对路径> | --new-file <相对路径> [--link <红链>]`,
+      );
+    }
+    return diffSnapshot({ vault, snapshotBefore, newFile, current });
   }
 
+  if (newFile) {
+    return {
+      status: 'ok',
+      configured: true,
+      ...verifyNewNote({ vault, newFile, link, unresolved: current.links }),
+    };
+  }
+
+  throw badInput(
+    `用法: ${APP_NAME} obsidian check --snapshot <文件> | --snapshot-before <文件> --new-file <相对路径> | --new-file <相对路径> [--link <红链>]`,
+  );
+}
+
+async function diffSnapshot({
+  vault,
+  snapshotBefore,
+  newFile,
+  current,
+}: {
+  vault: string;
+  snapshotBefore: string;
+  newFile: string;
+  current: Awaited<ReturnType<typeof scan>>;
+}) {
   const beforePath = isAbsolute(snapshotBefore) ? snapshotBefore : join(vault, snapshotBefore);
   let before: unknown;
   try {

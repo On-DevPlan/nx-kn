@@ -4,6 +4,20 @@
 
 ## [Unreleased]
 
+### Changed — `nx-kn prompt get` 写后验收收敛（反馈第 4 轮）
+
+- `obsidian check` 新增**免快照写后验收**：只给 `--new-file <相对路径> [--link <红链>]` 一条命令，
+  依次判 文件存在 / frontmatter 合规（`---` 开头且 creatime·tags·bklink 齐全）/ 新文件未引入
+  未解析双链 / 指定红链已解析，直接返回 `passed` 与一行 `conclusion`（`[OK] passed=true · …` 或
+  `[FAIL] passed=false · …` 列出全部失败项）；旧 `--snapshot` / `--snapshot-before --new-file`
+  差分模式保持兼容。
+- `prompt get` 的「校验命令」由三条（写前快照 → 写后差分 → scan）收敛为每个目标一条
+  `nx-kn obsidian check --new-file … --link …`（自带 `cd <知识库根> &&`），不再依赖快照文件与顺序。
+- `PROMPT.md` 要求收尾收敛：`passed=true` 才算完成，失败就按输出修复重跑直到通过；
+  文章先给明确结论再展开；最终只回一句收敛结论（写入路径 + `passed=true` + 红链已解析）。
+- 同步 prompt-get / smoke / obsidian-store 单测（新增写后验收 3 条：缺文件、通过、缺 frontmatter
+  与引入新红链），以及 README / SKILL / repair-skill 文档。
+
 ### Changed — `nx-kn prompt get` 精简提示词（反馈第 3 轮）
 
 - `prompt get` 不再内嵌完整的 `SKILL.md`（约 45KB）+ `references/10-project-mode.md`（约 18KB），

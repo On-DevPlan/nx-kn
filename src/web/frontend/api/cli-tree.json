@@ -273,7 +273,7 @@
           "action": {
             "id": "obsidian.check",
             "module": "obsidian",
-            "summary": "校验新笔记有没有引入新的未解析双链（--snapshot 存快照；--snapshot-before + --new-file 做差分）",
+            "summary": "校验新笔记：--new-file 单独用 = 写后验收（免快照，直接给 passed/收敛结论）；--snapshot 存快照；--snapshot-before + --new-file 做差分",
             "usage": "obsidian check",
             "http": "POST /api/obsidian/check"
           },
@@ -288,7 +288,7 @@
           "action": {
             "id": "obsidian.check",
             "module": "obsidian",
-            "summary": "校验新笔记有没有引入新的未解析双链（--snapshot 存快照；--snapshot-before + --new-file 做差分）",
+            "summary": "校验新笔记：--new-file 单独用 = 写后验收（免快照，直接给 passed/收敛结论）；--snapshot 存快照；--snapshot-before + --new-file 做差分",
             "usage": "obsidian postcheck",
             "http": "POST /api/obsidian/check"
           },

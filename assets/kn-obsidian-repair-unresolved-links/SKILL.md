@@ -32,7 +32,7 @@ description: Obsidian vault 中存在未解析的 `[[]]` 双链，需要补全�
 | **6. 生成内容**    | （按步骤 0 取到的内容规范）                          | 写深入、不重复的正文                   | 正文                     |
 | **7. 创建（RPress）** | Write / `nx-kn obsidian repair --dry-run` → `repair` | 按「一篇文档 = 一个文件夹」落盘：出处 `A.md` → `A/<链接>.md` | 目录 + 笔记 |
 | **7b. 一键批量创建** | `nx-kn obsidian repair --dry-run` → `repair` | 扫全库（或 `--source A.md`）未解析双链，一次建齐目录与笔记 | 目录 + 多篇笔记 |
-| **8. 校验**        | `nx-kn obsidian check --snapshot-before …`        | 确认新笔记没引入新红链                 | passed=true/false        |
+| **8. 校验**        | `nx-kn obsidian check --new-file … --link …`        | 写后验收：文件/frontmatter/新红链/红链解析一条命令给结论 | passed=true + `conclusion`        |
 | **9. 验证**        | `head -3` / 再跑一次 `scan`                      | frontmatter 在位、链接消失             | 收尾                     |
 
 ---
@@ -217,7 +217,18 @@ nx-kn obsidian frontmatter --source 日常/foo.md --link "xxx" --locate
 
 ### 8. 双链引用校验
 
-**不能只看 source 那边的链接是否消失**——新文件**内部**的双链也要逐个能解析。做 snapshot diff：
+**不能只看 source 那边的链接是否消失**——新文件**内部**的双链也要逐个能解析。
+写完目标笔记后跑一条写后验收（免快照，直接给 `passed` 与一行 `conclusion`）：
+
+```bash
+nx-kn obsidian check --new-file "日常/如何成为一个动画制作工程师/动画工程师需要养成哪些直觉.md" --link "动画工程师需要养成哪些直觉"
+```
+
+`--new-file` 单独用时依次判：文件存在 / frontmatter 合规（`---` 开头，creatime/tags/bklink 齐全）/
+新文件未引入未解析双链 / `--link` 指定的红链已解析。`passed=true` 才算完成；`passed=false` 会列出
+失败项，修复后重跑直到通过——最终结论以这条命令输出为准。
+
+需要和历史状态做全库差分时仍可用快照两步法：
 
 ```bash
 # 写笔记前：snapshot 当前 vault 的 unresolved 状态
@@ -568,9 +579,9 @@ nx-kn prompt get
 `nx-kn prompt get` 输出的是**精简版提示词** `PROMPT.md`（流程与要求压到一屏、≤2000 字：把红链当读者
 提问、准确丰富地回答问题并讲清底层原理、不反问用户）**+ nx-kn 基于知识库根现算的执行上下文**：
 工作目录（知识库根）、可选参考规范（仅列已存在的）、当前未解析红链（出处文件/行号 → 直接 Read；
-RPress 目标路径；已生成的 frontmatter）、以及每条都自带 `cd <知识库根> &&` 的校验命令
-（`check --snapshot` / `check --snapshot-before --new-file` / `scan --json`）。agent 拿到后直接
-Read 出处、按目标路径写笔记并校验即可；完整的本文件与 `references/10-project-mode.md` 不再塞进 `prompt get`，
+RPress 目标路径；已生成的 frontmatter）、以及每条都自带 `cd <知识库根> &&` 的写后验收命令
+（`check --new-file <目标> --link <红链>`：一条命令给 `passed` + 收敛结论）。agent 拿到后直接
+Read 出处、按目标路径写笔记、跑验收直到 `passed=true` 即可；完整的本文件与 `references/10-project-mode.md` 不再塞进 `prompt get`，
 只在 `nx-kn skill install kn-obsidian-repair-unresolved-links` 安装时落到 `~/.claude/skills/`：
 
 ```bash
@@ -618,6 +629,7 @@ vault 现读），脚本也不在（都是 nx-kn 的命令）。所以装完就�
 | `nx-kn obsidian scan --json [--project <项目根>]`                                            | 扫未解析双链；带 `--project` 只扫该项目目录（步骤 1 / 9）                                                                                                                                                                                      |
 | `nx-kn obsidian frontmatter --source <文件> --link "<文本>" [--locate] [--project <项目根>]` | 生成 frontmatter YAML 段（步骤 4；`--project` 用于项目解读模式）                                                                                                                                                                               |
 | `nx-kn obsidian ask --question "<原始提问>" [--project <项目根>] [--source <出处文档>]`      | **项目域提问唯一入口**：定位 / 初始化 Base、把提问清洗后以 `[[…]]` 追加到根文档末尾（幂等）、返回**目标笔记的 frontmatter**（bklink = 根文档 + 问题链接，project 绑定项目根）与答案笔记位置；不带 `--question` = 仅初始化根文档 |
+| `nx-kn obsidian check --new-file <相对路径> [--link <红链>]`                                 | 写后验收（免快照）：文件/frontmatter/未引入新红链/红链已解析 → `passed` + `conclusion`（步骤 8，推荐）                                                                                                                                          |
 | `nx-kn obsidian check --snapshot <文件> [--project <项目根>]`                                | 存未解析链接快照（步骤 8 前）；带 `--project` 只 check 该项目                                                                                                                                                                                  |
 | `nx-kn obsidian check --snapshot-before <文件> --new-file <相对路径>`                        | 差分校验新文件有没有引入新红链（步骤 8）                                                                                                                                                                                                         |
 
@@ -631,7 +643,7 @@ vault 现读），脚本也不在（都是 nx-kn 的命令）。所以装完就�
 - [ ] `head -10 <新文件>` 能看到 `creatime:`、`tags:`、`bklink:` 三段
 - [ ] **新文件名不含 `, . ?` 等 Obsidian 不支持的字符**（如违反需重写标题，见上「标题 sanitization 规则」）
 - [ ] 再跑一次 `nx-kn obsidian scan --json`，刚才那个链接**不在**列表里
-- [ ] 跑步骤 8 `nx-kn obsidian check --snapshot-before ... --new-file ...`，`passed` 为 true——确认新文件内部的双链也全部解析成功
+- [ ] 跑步骤 8 `nx-kn obsidian check --new-file ... --link ...`，`passed` 为 true——确认新文件内部的双链也全部解析成功
 - [ ] Obsidian 打开新文件后能看到 tags 列表、双链面板有反向链接
 
 ---

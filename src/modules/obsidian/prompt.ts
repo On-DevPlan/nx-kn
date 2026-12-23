@@ -168,16 +168,18 @@ export async function buildRepairPrompt(opts: { flagVault?: string } = {}): Prom
   out.push('## 校验命令（已带 cd <知识库根>）');
   if (hasVault && vault) {
     out.push('```bash');
-    out.push(`${cmdWithCwd(vault, 'nx-kn obsidian check --snapshot nxkn-snapshot.json')} # 写前存快照`);
-    for (const t of targets) {
-      out.push(
-        `${cmdWithCwd(
-          vault,
-          `nx-kn obsidian check --snapshot-before nxkn-snapshot.json --new-file ${shellQuote(t.target)}`,
-        )} # 写后：passed 应为 true`,
-      );
+    if (targets.length) {
+      for (const t of targets) {
+        out.push(
+          `${cmdWithCwd(
+            vault,
+            `nx-kn obsidian check --new-file ${shellQuote(t.target)} --link ${shellQuote(t.link)}`,
+          )} # 写后验收：passed=true 才算完成`,
+        );
+      }
+    } else {
+      out.push(`${cmdWithCwd(vault, 'nx-kn obsidian scan --json')} # 复查整库未解析双链`);
     }
-    out.push(`${cmdWithCwd(vault, 'nx-kn obsidian scan --json')} # 复查红链消失`);
     out.push('```');
   } else {
     out.push('（未定位到知识库根；先配置 vault。）');

@@ -64,6 +64,8 @@ test('buildCompactPrompt：精简提示词 ≤2000 字，只讲流程与要求�
   assert.match(r.prompt, /RPress 文件夹语法/);
   assert.match(r.prompt, /frontmatter/);
   assert.match(r.prompt, /passed=true/);
+  assert.match(r.prompt, /check --new-file/);
+  assert.match(r.prompt, /收敛结论/);
   // 已删除的长文内容约束与重复描述不应回潮
   for (const banned of ['问卷模式', '模式 A', '项目解读模式', '停下来问用户', '步骤 0.2', '并发模式']) {
     assert.ok(!r.prompt.includes(banned), `精简提示词不应包含：${banned}`);
@@ -173,13 +175,9 @@ test('buildRepairPrompt：精简上下文（红链/目标/frontmatter/校验命�
   assert.ok(r.context.includes('相对 `A/bbb.md`'));
   assert.ok(r.context.includes('bklink:'));
   assert.ok(r.context.includes(`\`${join(vault, 'nx-kn', 'base-content.md')}\``));
-  assert.ok(r.context.includes(`cd "${shellVault}" && nx-kn obsidian check --snapshot nxkn-snapshot.json`));
-  assert.ok(
-    r.context.includes(
-      `cd "${shellVault}" && nx-kn obsidian check --snapshot-before nxkn-snapshot.json --new-file "A/bbb.md"`,
-    ),
-  );
-  assert.ok(r.context.includes(`cd "${shellVault}" && nx-kn obsidian scan --json`));
+  assert.ok(r.context.includes(`cd "${shellVault}" && nx-kn obsidian check --new-file "A/bbb.md" --link "bbb"`));
+  assert.ok(r.context.includes('passed=true 才算完成'));
+  assert.ok(!r.context.includes('nxkn-snapshot.json'), '写后验收收敛成一条免快照命令');
 
   // 完整 prompt = 精简上下文 + 精简提示词；整段 ≤2000 字
   assert.ok(r.prompt.startsWith('# nx-kn prompt get'));
@@ -188,6 +186,8 @@ test('buildRepairPrompt：精简上下文（红链/目标/frontmatter/校验命�
   assert.match(r.prompt, /把红链当作读者的真问题/);
   assert.match(r.prompt, /不要反问用户/);
   assert.match(r.prompt, /底层原理/);
+  assert.match(r.prompt, /收敛结论/);
+  assert.match(r.prompt, /先给明确结论/);
   assert.ok(r.chars <= 2000, `prompt get 单红链样本应 ≤2000 字，实际 ${r.chars}`);
   assert.ok(!r.prompt.includes('项目解读模式详解'));
   assert.ok(!r.prompt.includes('问卷模式'));
@@ -206,7 +206,7 @@ test('buildRepairPrompt：无红链给出「无红链」现场；未配置 vault
   assert.equal(empty.unresolved.count, 0);
   assert.equal(empty.unresolved.targets.length, 0);
   assert.match(empty.context, /当前没有未解析红链/);
-  assert.ok(empty.context.includes(`cd "${vault.replace(/\\/g, '/')}" && nx-kn obsidian check --snapshot nxkn-snapshot.json`));
+  assert.ok(empty.context.includes(`cd "${vault.replace(/\\/g, '/')}" && nx-kn obsidian scan --json`));
   // 规范全部缺失时不列可选参考、不提示去问用户
   assert.ok(!empty.context.includes('可选参考'));
   assert.ok(!empty.context.includes('步骤 0.2'));

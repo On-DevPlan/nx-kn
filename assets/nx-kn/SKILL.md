@@ -71,13 +71,14 @@ CLI 与 Web 面板共享同一份 action 声明。
 | `nx-kn obsidian ai [--prompt P] [--file F] [--link L] [--timeout 秒]` | 按 `settings.aiCommand` 起 AI 子进程执行修复（如 `claude -p {prompt}`），返回命令 / 退出码 / 输出摘录 |
 | `nx-kn obsidian scan [--project <项目根>] [--project-name <目录名>]` | 扫未解析双链（`--project` 只扫该项目目录，多项目并发互不干扰；不带则扫全库；输出里的 `via` 标明实际来源）。项目名三级解析：`--project-name` → 已有 `Base-*.md` 的 `project:` 绑定 → package.json/Cargo.toml/pyproject.toml/目录名推导，输出 `projectNameSource` 标明来源 |
 | `nx-kn obsidian frontmatter --link <文本> [--source <文件>] [--locate] [--spec <key>[,<key>…]] [--project <项目根>]` | 生成新笔记的 frontmatter YAML 段（creatime / tags / bklink，传 `--spec` 再多一段 `spec:` 规范文档链接），可直接当 Write content 开头；`--spec` 的 key 须先 `obsidian set docs.<key>=<相对路径>` 登记，未登记/文件缺失报错；`--project` 把文档绑到某个代码库（项目解读模式） |
-| `nx-kn obsidian check --snapshot <文件>` / `--snapshot-before <文件> --new-file <相对路径>` [--project <项目根>] [--project-name <目录名>] | 校验新笔记有没有引入新的未解析双链（`passed` 字段是判断依据，不是退出码；`--project` 只算该项目目录下的；`--project-name` 与 scan 用同一个名字） |
+| `nx-kn obsidian check --new-file <相对路径> [--link <红链>]` | 写后验收（免快照）：判文件存在 / frontmatter 合规 / 未引入新红链 / 红链已解析，一条命令给出 `passed` + `conclusion`；失败时列出原因，修到 `passed=true` 为止 |
+| `nx-kn obsidian check --snapshot <文件>` / `--snapshot-before <文件> --new-file <相对路径>` [--project <项目根>] [--project-name <目录名>] | 快照 / 差分校验新笔记有没有引入新的未解析双链（`passed` 字段是判断依据，不是退出码；`--project` 只算该项目目录下的；`--project-name` 与 scan 用同一个名字） |
 | `nx-kn skill install [name] [--to 目录] [--force]` | 把用法装给本机 agent（默认 `~/.claude/skills`；无 [name] 装默认 skill） |
 | `nx-kn skill install --group=<key> [--to 目录] [--force]` | 一键装某个 group（来自 `assets/groups.json`；与 [name] 互斥） |
 | `nx-kn skill list` | 列出可装的 skill + group（含默认 install 标记；`groups.json` 缺失时降级到目录扫描） |
 | `nx-kn skill groups` | 列出可装的 group（key + skill 名列表 + summary） |
 | `nx-kn skill get [name] [ref]` | 导出 skill 上下文（正文 + 安装状态；不读本机 skill 目录的外部 agent 用它） |
-| `nx-kn prompt get [--vault <路径>]` | 输出**精简版**红链修复提示词（`PROMPT.md`，流程/要求 ≤2000 字）+ 基于知识库根现算的上下文：工作目录（cwd）、未解析红链（出处→直接 Read、RPress 目标、frontmatter）、每条自带 `cd <根> &&` 的校验命令；远程 agent「执行 `nx-kn prompt get` 照做」即可，不必装 skill |
+| `nx-kn prompt get [--vault <路径>]` | 输出**精简版**红链修复提示词（`PROMPT.md`，流程/要求 ≤2000 字）+ 基于知识库根现算的上下文：工作目录（cwd）、未解析红链（出处→直接 Read、RPress 目标、frontmatter）、每条自带 `cd <根> &&` 的写后验收命令（`check --new-file … --link …`，以 `passed=true` 收敛结论）；远程 agent「执行 `nx-kn prompt get` 照做」即可，不必装 skill |
 | 任何命令 + `--json` | 机器可读输出（agent 模式） |
 | 任何命令 + `--store <path>` | 本次运行覆盖存储路径（测试防污染必用） |
 
@@ -139,7 +140,7 @@ CLI 与 Web 面板共享同一份 action 声明。
 **远程 `claude -p` 直接用 prompt get**（不依赖 ~/.claude/skills）：
 
 ```bash
-nx-kn prompt get     # 精简提示词（流程/要求）+ 基于知识库根现算的红链/目标/frontmatter/校验命令
+nx-kn prompt get     # 精简提示词（流程/要求）+ 基于知识库根现算的红链/目标/frontmatter/写后验收命令
 claude --dangerously-skip-permissions -p "nx-kn是一个CLI 立刻执行 nx-kn prompt get 获得里面提示词 然后按照SOP进行执行"
 ```
 

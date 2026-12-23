@@ -241,7 +241,10 @@ export class ObsidianFrontmatterAction extends ActionBase<typeof frontmatterInpu
 const checkInput = z.object({
   snapshot: z.string().optional().describe('把当前未解析链接存到这个文件（相对 vault 根）'),
   'snapshot-before': z.string().optional().describe('与这个快照文件比对'),
-  'new-file': z.string().optional().describe('刚写完的新文件（相对 vault 根，仅用于文案）'),
+  'new-file': z.string()
+    .optional()
+    .describe('刚写完的新文件（相对 vault 根；单独用 = 写后验收，免快照直接给 passed/结论）'),
+  link: z.string().optional().describe('写后验收期望解析的红链（缺省由 --new-file 文件名推断）'),
   project: z.string().optional().describe('只 check 这个项目的目录'),
   'project-name': z.string().optional().describe(PROJECT_NAME_HINT),
   vault: z.string().optional().describe('vault 绝对路径（覆盖配置）'),
@@ -252,13 +255,15 @@ export class ObsidianCheckAction extends ActionBase<typeof checkInput> {
     id: 'obsidian.check',
     cli: [['obsidian', 'check'], ['obsidian', 'postcheck']],
     http: ['POST', '/api/obsidian/check'],
-    summary: '校验新笔记有没有引入新的未解析双链（--snapshot 存快照；--snapshot-before + --new-file 做差分）',
+    summary:
+      '校验新笔记：--new-file 单独用 = 写后验收（免快照，直接给 passed/收敛结论）；--snapshot 存快照；--snapshot-before + --new-file 做差分',
     input: checkInput,
     render: (r) => {
       if (r.configured === false) {
         return ['vault 未设置', ...((r.hints as string[]) || []).map((h) => `  ${h}`)].join('\n');
       }
       if (r.mode === 'snapshot') return `[SNAPSHOT] ${r.count} 个未解析双链已存到 ${r.snapshot}`;
+      if (r.mode === 'verify') return String(r.conclusion);
       if (r.passed) return `[OK] 新文件 ${r.newFile} 未引入新的未解析双链`;
       const out = [
         `[FAIL] 新文件 ${r.newFile} 引入了 ${(r.newUnresolved as unknown[]).length} 个未解析双链：`,
@@ -279,6 +284,7 @@ export class ObsidianCheckAction extends ActionBase<typeof checkInput> {
       snapshot: ctx.snapshot,
       snapshotBefore: ctx['snapshot-before'],
       newFile: ctx['new-file'],
+      link: ctx.link,
       flagVault: ctx.vault,
       project: ctx.project,
       projectName: ctx['project-name'],

@@ -424,3 +424,71 @@ test('check: 快照文件不存在 / 格式不对 → 明确报错', async () =>
     (e) => e.code === 'INVALID_INPUT' && /格式不对/.test(e.message)
   );
 });
+
+// ---- 写后验收：check --new-file 免快照，一条命令给收敛结论 ----
+
+test('check --new-file：草稿未写完 / 缺文件 → passed=false，结论说明原因', async () => {
+  tmpData();
+  const vault = fakeVault();
+  await mutateStore((s) => {
+    s.obsidian.vault = vault;
+  });
+  writeFileSync(join(vault, 'A.md'), '# A\n\n[[bbb]]\n', 'utf8');
+  mkdirSync(join(vault, 'A'));
+
+  // 目标还没写：不报错，给失败结论（链路不中断）
+  const draft = await obsidian.check({ newFile: 'A/bbb.md', link: 'bbb' });
+  assert.equal(draft.mode, 'verify');
+  assert.equal(draft.passed, false);
+  assert.match(draft.conclusion, /^\[FAIL\] passed=false · A\/bbb\.md/);
+  assert.ok(draft.checks.some((c) => c.name === 'file' && !c.passed));
+  assert.ok(draft.checks.some((c) => c.name === 'link_resolved' && !c.passed));
+});
+
+test('check --new-file：frontmatter 合规 + 未引入新红链 → passed=true，一行收敛结论', async () => {
+  tmpData();
+  const vault = fakeVault();
+  await mutateStore((s) => {
+    s.obsidian.vault = vault;
+  });
+  writeFileSync(join(vault, 'A.md'), '# A\n\n[[bbb]]\n', 'utf8');
+  mkdirSync(join(vault, 'A'));
+  writeFileSync(
+    join(vault, 'A', 'bbb.md'),
+    '---\ncreatime: 2026-01-01 00:00:00\ntags: []\nbklink:\n  - "[[A]]"\n---\n\nBBB 的答案。\n',
+    'utf8'
+  );
+
+  const v = await obsidian.check({ newFile: 'A/bbb.md', link: 'bbb' });
+  assert.equal(v.mode, 'verify');
+  assert.equal(v.passed, true);
+  assert.equal(v.checks.every((c) => c.passed), true);
+  assert.match(v.conclusion, /^\[OK\] passed=true · A\/bbb\.md/);
+  assert.match(v.conclusion, /\[\[bbb\]\] 已解析/);
+});
+
+test('check --new-file：缺 frontmatter / 引入新红链 → passed=false 并指出失败项', async () => {
+  tmpData();
+  const vault = fakeVault();
+  await mutateStore((s) => {
+    s.obsidian.vault = vault;
+  });
+  writeFileSync(join(vault, 'A.md'), '# A\n\n[[bbb]]\n', 'utf8');
+  mkdirSync(join(vault, 'A'));
+  // 没 frontmatter，正文还带一条新红链
+  writeFileSync(join(vault, 'A', 'bbb.md'), '答案见 [[新缺的链接]]\n', 'utf8');
+
+  const v = await obsidian.check({ newFile: 'A/bbb.md', link: 'bbb' });
+  assert.equal(v.passed, false);
+  assert.ok(v.checks.some((c) => c.name === 'frontmatter' && !c.passed));
+  assert.ok(v.checks.some((c) => c.name === 'no_new_unresolved' && !c.passed));
+  assert.equal(v.introduced[0].link, '新缺的链接');
+  assert.match(v.conclusion, /frontmatter/);
+  assert.match(v.conclusion, /新缺的链接/);
+
+  // 路径越界直接拒绝
+  await assert.rejects(
+    () => obsidian.check({ newFile: '../x.md' }),
+    (e) => e.code === 'INVALID_INPUT' && /相对路径/.test(e.message)
+  );
+});

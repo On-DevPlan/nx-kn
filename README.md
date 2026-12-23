@@ -88,6 +88,7 @@ nx-kn obsidian scan --json                       # 扫出所有未解析双链
 nx-kn obsidian frontmatter --source 日常/foo.md --link "xxx"   # 生成 frontmatter YAML 段
 nx-kn obsidian check --snapshot snap.json        # 写笔记前存快照
 nx-kn obsidian check --snapshot-before snap.json --new-file 日常/新笔记.md   # 写完差分
+nx-kn obsidian check --new-file 日常/新笔记.md --link "xxx"   # 写完验收（免快照）：一条命令给 passed + 收敛结论
 ```
 
 **项目域提问（项目解读模式）**有一条专门的位置入口——定位 / 首次初始化
@@ -114,7 +115,7 @@ nx-kn obsidian spec --doc content                        # 直接输出那份规
 不必安装 skill——`prompt get` 会输出精简版提示词（流程与要求一屏讲清）+ 知识库根现算上下文：
 
 ```bash
-nx-kn prompt get     # 精简提示词（流程/要求）+ 基于知识库根现算的红链/目标/frontmatter/校验命令
+nx-kn prompt get     # 精简提示词（流程/要求）+ 基于知识库根现算的红链/目标/frontmatter/写后验收命令
 ```
 
 远程执行只要一条命令：

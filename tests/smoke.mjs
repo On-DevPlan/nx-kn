@@ -46,14 +46,15 @@ test('prompt get：基于知识库根现算的紧凑上下文（红链/目标/fr
   assert.ok(stdout.includes(`Read \`${join(vault, 'A.md')}\` 第 3 行`));
   assert.ok(stdout.includes(`Write \`${join(vault, 'A', 'bbb.md')}\``));
   assert.match(stdout, /bklink:\n\s+- "\[\[A\]\]"/);
-  assert.ok(stdout.includes(`cd "${shellVault}" && nx-kn obsidian check --snapshot nxkn-snapshot.json`));
-  assert.ok(stdout.includes(`cd "${shellVault}" && nx-kn obsidian check --snapshot-before nxkn-snapshot.json --new-file "A/bbb.md"`));
-  assert.ok(stdout.includes(`cd "${shellVault}" && nx-kn obsidian scan --json`));
+  assert.ok(stdout.includes(`cd "${shellVault}" && nx-kn obsidian check --new-file "A/bbb.md" --link "bbb"`));
+  assert.ok(stdout.includes('passed=true 才算完成'));
+  assert.ok(!stdout.includes('nxkn-snapshot.json'));
   assert.match(stdout, /## 流程与要求/);
   assert.match(stdout, /RPress 文件夹语法/);
   assert.match(stdout, /把红链当作读者的真问题/);
   assert.match(stdout, /不要反问用户/);
   assert.match(stdout, /底层原理/);
+  assert.match(stdout, /收敛结论/);
   assert.ok(stdout.length <= 2000, `prompt get 应精简到 ≤2000 字，实际 ${stdout.length}`);
   assert.ok(!stdout.includes('项目解读模式详解'));
   assert.ok(!stdout.includes('问卷模式'));
