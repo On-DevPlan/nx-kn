@@ -2,11 +2,15 @@
   "name": "nx-kn",
   "version": "0.4.9",
   "description": "Obsidian 知识库检索（zg 引擎可选）",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/On-DevPlan/nx-kn.git"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "nx-kn": "./bin/kn.mjs"
+    "nx-kn": "bin/kn.mjs"
   },
   "exports": {
     ".": {
