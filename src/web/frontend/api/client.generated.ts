@@ -38,7 +38,6 @@ import type {
   ObsidianNoteAction,
   ObsidianProjectsAction,
   ObsidianReadAction,
-  ObsidianRepairAction,
   ObsidianScanAction,
   ObsidianSetAction,
   ObsidianSpecAction,
@@ -76,6 +75,8 @@ export interface ApiClient {
   skillInstall(input?: z.input<InstanceType<typeof SkillInstallAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof SkillInstallAction>['run']>>>;
 /** 显示存储路径（可用环境变量覆盖） */
   store(): Promise<Awaited<ReturnType<InstanceType<typeof StorePathAction>['run']>>>;
+/** 按 settings.aiCommand 起一个 AI 子进程执行修复（如 claude -p {prompt}）；返回命令、退出码与输出摘录 */
+  ai(input?: z.input<InstanceType<typeof ObsidianAiAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianAiAction>['run']>>>;
 /** 项目域提问的位置入口：定位/首次初始化 Base-<项目名>.md，把提问清洗后以 [[…]] 追加到根文档末尾（幂等） */
   ask(input?: z.input<InstanceType<typeof ObsidianAskAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianAskAction>['run']>>>;
 /** 校验新笔记：--new-file 单独用 = 写后验收（免快照，直接给 passed/收敛结论）；--snapshot 存快照；--snapshot-before + --new-file 做差分 */
@@ -108,10 +109,6 @@ export interface ApiClient {
   projects(input?: z.input<InstanceType<typeof ObsidianProjectsAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianProjectsAction>['run']>>>;
 /** 读一篇 vault 笔记的内容（走与 scan 同一条解码链，GBK/BOM 免乱码；--from/--to 取行区间） */
   read(input: z.input<InstanceType<typeof ObsidianReadAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianReadAction>['run']>>>;
-/** 按 settings.aiCommand 起一个 AI 子进程执行修复（如 claude -p {prompt}）；返回命令、退出码与输出摘录 */
-  ai(input?: z.input<InstanceType<typeof ObsidianAiAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianAiAction>['run']>>>;
-/** 按 RPress 文件夹语法补全未解析双链：出处 A 文档 → 建 A/ 目录 → 写 A/<链接>.md（自动 frontmatter） */
-  repair(input?: z.input<InstanceType<typeof ObsidianRepairAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianRepairAction>['run']>>>;
 /** 扫未解析双链（--project <项目根> 时只扫该项目的目录，多项目并发互不干扰；不带则扫全库） */
   scan(input?: z.input<InstanceType<typeof ObsidianScanAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof ObsidianScanAction>['run']>>>;
 /** 写入 obsidian 配置（vault=<绝对路径> / docs.<key>=<相对vault根的路径>，可多个；空值=注销该登记项；白名单外的键被拒绝） */
@@ -180,6 +177,13 @@ export function createApiClient(transport: Transport): ApiClient {
     async store() {
       const path = `/api/store`;
       return (await transport.request("GET", path)) as Awaited<ReturnType<InstanceType<typeof StorePathAction>['run']>>;
+    },
+    // action: obsidian.ai
+    async ai(input?: z.input<InstanceType<typeof ObsidianAiAction>['_input']>) {
+      const inp = input ?? ({} as z.input<InstanceType<typeof ObsidianAiAction>['_input']>);
+      const path = `/api/obsidian/ai`;
+      const body = { "prompt": inp["prompt"], "file": inp["file"], "link": inp["link"], "timeout": inp["timeout"], "vault": inp["vault"] };
+      return (await transport.request("POST", path, body)) as Awaited<ReturnType<InstanceType<typeof ObsidianAiAction>['run']>>;
     },
     // action: obsidian.ask
     async ask(input?: z.input<InstanceType<typeof ObsidianAskAction>['_input']>) {
@@ -328,20 +332,6 @@ export function createApiClient(transport: Transport): ApiClient {
       const query = q.toString();
       if (query) path += (path.includes('?')) ? '&' + query : '?' + query;
       return (await transport.request("GET", path)) as Awaited<ReturnType<InstanceType<typeof ObsidianReadAction>['run']>>;
-    },
-    // action: obsidian.ai
-    async ai(input?: z.input<InstanceType<typeof ObsidianAiAction>['_input']>) {
-      const inp = input ?? ({} as z.input<InstanceType<typeof ObsidianAiAction>['_input']>);
-      const path = `/api/obsidian/ai`;
-      const body = { "prompt": inp["prompt"], "file": inp["file"], "link": inp["link"], "timeout": inp["timeout"], "vault": inp["vault"] };
-      return (await transport.request("POST", path, body)) as Awaited<ReturnType<InstanceType<typeof ObsidianAiAction>['run']>>;
-    },
-    // action: obsidian.repair
-    async repair(input?: z.input<InstanceType<typeof ObsidianRepairAction>['_input']>) {
-      const inp = input ?? ({} as z.input<InstanceType<typeof ObsidianRepairAction>['_input']>);
-      const path = `/api/obsidian/repair`;
-      const body = { "link": inp["link"], "source": inp["source"], "dry-run": inp["dry-run"], "vault": inp["vault"] };
-      return (await transport.request("POST", path, body)) as Awaited<ReturnType<InstanceType<typeof ObsidianRepairAction>['run']>>;
     },
     // action: obsidian.scan
     async scan(input?: z.input<InstanceType<typeof ObsidianScanAction>['_input']>) {

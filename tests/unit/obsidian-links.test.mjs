@@ -17,6 +17,7 @@ import {
   isAttachmentLink,
   pythonTrim,
   resolveLinkTarget,
+  rpressTargetFor,
   sanitizeName,
   scanLineForLinks,
 } from '../../src/core/obsidian-links.ts';
@@ -163,4 +164,17 @@ test('decodeVaultFile：BOM 被剥掉；GBK 能解出来', () => {
   // 「中文」的 GBK 编码
   const gbk = Buffer.from([0xd6, 0xd0, 0xce, 0xc4]);
   assert.equal(decodeVaultFile(gbk), '中文', 'GBK 文件要能解');
+});
+
+// ---- RPress 落点（prompt get 用它给 AI 目标路径） ----
+
+test('rpressTargetFor：出处 A.md 的 [[bbb]] → A/bbb.md，带路径链接按层级展开', () => {
+  assert.deepEqual(rpressTargetFor('A.md', 'bbb'), { target: 'A/bbb.md', sourceStem: 'A', title: 'bbb' });
+  assert.deepEqual(rpressTargetFor('日常/a.md', 'bbb'), {
+    target: '日常/a/bbb.md',
+    sourceStem: 'a',
+    title: 'bbb',
+  });
+  assert.equal(rpressTargetFor('日常/a.md', 'x/y').target, '日常/a/x/y.md');
+  assert.equal(rpressTargetFor('A.md', 'a?b').title, 'ab', '每段链接名都清洗非法字符');
 });

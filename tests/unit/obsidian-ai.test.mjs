@@ -2,7 +2,7 @@
 //
 // 这组测试钉的是「按钮运行 AI 命令」在服务端的全部约定：
 // - 配置串支持普通命令行（引号感知）与 JSON 数组两种写法，执行走 argv + shell:false；
-// - {prompt} 占位被替换，没有占位则追加；
+// - 命令完全自定义：{prompt} 占位被替换，没有占位则原样执行（不追加提示词）；
 // - 子进程：成功 / 非零退出 / 找不到命令 / 超时 / 输出超限都有确定结果；
 // - obsidian.ai：未配置时报 badInput；默认提示词指向 RPress 修复；cwd 落在 vault。
 import { test } from 'node:test';
@@ -51,14 +51,14 @@ test('tokenizeCommand：普通命令行 / 引号 / JSON 数组 / 非法 JSON 回
   assert.deepEqual(tokenizeCommand('   '), []);
 });
 
-test('applyPrompt：替换 {prompt}；没有占位就追加到末尾', () => {
+test('applyPrompt：替换 {prompt}；没有占位则原样返回（命令完全自定义，不追加）', () => {
   assert.deepEqual(
     applyPrompt(['claude', '-p', '{prompt}'], '修红链'),
     ['claude', '-p', '修红链'],
   );
-  assert.deepEqual(applyPrompt(['claude', '-p'], '修红链'), ['claude', '-p', '修红链']);
+  assert.deepEqual(applyPrompt(['claude', '-p'], '修红链'), ['claude', '-p']);
   // 只替换 token 整体匹配，不碰字符串内部
-  assert.deepEqual(applyPrompt(['x{key}'], 'p'), ['x{key}', 'p']);
+  assert.deepEqual(applyPrompt(['x{key}'], 'p'), ['x{key}']);
 });
 
 test('displayArgv：含空格/引号的参数加引号并转义', () => {
@@ -158,32 +158,34 @@ test('obsidian.ai：替换 {prompt}、cwd=vault、返回命令/退出码/输出'
   const parsed = JSON.parse(r.stdout.trim());
   assert.deepEqual(parsed.argv, ['修红链 [[bbb]]']);
   assert.equal(parsed.cwd.toLowerCase(), realpathSync(vault).toLowerCase());
-  assert.equal(r.warning, null, '有 {prompt} 占位时不应有告警');
 });
 
-test('obsidian.ai：模板缺 {prompt} 占位时返回 warning（提示词追加到末尾可能被 CLI 忽略）', async () => {
+test('obsidian.ai：模板不含 {prompt} 时命令原样执行（不追加提示词，cwd 仍在 vault）', async () => {
   tmpEnv();
   const vault = fakeVault();
+  const custom = '直接终端执行命令 nx-kn prompt get,按照给出的结果 进行操作';
   await settings.set({
     patch: {
       aiCommand: nodeCommand([
         '-e',
-        'console.log(JSON.stringify(process.argv.slice(1)))',
-        '已有提示词',
+        'console.log(JSON.stringify({ argv: process.argv.slice(1), cwd: process.cwd() }))',
+        custom,
       ]),
     },
   });
-  const r = await aiSvc.ai({ prompt: '修红链 [[bbb]]', flagVault: vault });
+  const r = await aiSvc.ai({ prompt: '修红链 [[bbb]]', file: 'A.md', link: 'bbb', flagVault: vault });
   assert.equal(r.ok, true);
-  assert.match(r.warning || '', /没有 \{prompt\} 占位/);
-  assert.match(r.warning || '', /claude -p \{prompt\}/);
-  // 按既有约定仍追加到末尾，不抛错
-  assert.deepEqual(JSON.parse(r.stdout.trim()), ['已有提示词', '修红链 [[bbb]]']);
+  assert.equal(r.prompt, '', '没有占位时提示词不会被注入');
+  assert.ok(!r.command.includes('修红链'), '命令里不能偷偷追加提示词');
+  const parsed = JSON.parse(r.stdout.trim());
+  assert.deepEqual(parsed.argv, [custom], 'argv 与用户配置逐字一致');
+  assert.equal(parsed.cwd.toLowerCase(), realpathSync(vault).toLowerCase());
 
-  // 带占位时没有告警
+  // 带占位时按占位替换提示词
   await settings.set({ patch: { aiCommand: nodeCommand(['-e', 'process.exit(0)', '{prompt}']) } });
-  const clean = await aiSvc.ai({ prompt: 'x', flagVault: vault });
-  assert.equal(clean.warning, null);
+  const filled = await aiSvc.ai({ prompt: 'x', flagVault: vault });
+  assert.equal(filled.prompt, 'x');
+  assert.ok(filled.command.endsWith(' x'), `占位应替换成提示词：${filled.command}`);
 });
 
 test('obsidian.ai：不传 prompt 时用默认 RPress 修复提示词（带 file / link 上下文）', async () => {

@@ -1,18 +1,16 @@
-// obsidian 文件系统层：仓库选择 / 目录树 / 正文 CRUD / 附件 / RPress 修复。
+// obsidian 文件系统层：仓库选择 / 目录树 / 正文 CRUD / 附件。
 //
 // 这组测试钉的是「手机上编辑笔记」赖以成立的契约：
 // - 写入带 expectedSha256 时，别人改过就拒绝（乐观锁，不静默覆盖）；
 // - 删除默认进 .trash（可在 Obsidian 撤销），--purge 才永久删；
-// - 任何相对路径都不能穿出 vault（../ / 绝对路径 / 盘符）；
-// - RPress 修复的落点 = 出处文档所在目录下的 <源文档名>/<链接>.md。
+// - 任何相对路径都不能穿出 vault（../ / 绝对路径 / 盘符）。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { clearCache } from '../../src/core/store.ts';
 import * as fs from '../../src/modules/obsidian/fs.ts';
-import * as repair from '../../src/modules/obsidian/repair.ts';
 
 function tmpData() {
   const dir = mkdtempSync(join(tmpdir(), 'nx-kn-ofs-'));
@@ -139,65 +137,4 @@ test('asset：CLI 只给元信息，HTTP 回字节', async () => {
   const http = await fs.asset({ file: '日常/p.png', transport: 'http' });
   assert.equal(http.download.contentType, 'image/png');
   assert.equal(Buffer.from(http.download.buffer).length, 4);
-});
-
-test('repair：A 文档的 [[bbb]] → 建 A/ 目录 + A/bbb.md，修复后红链消失', async () => {
-  tmpData();
-  const vault = fakeVault();
-  const { set } = await import('../../src/modules/obsidian/base.ts');
-  await set({ patch: { vault } });
-
-  const dry = await repair.repair({ dryRun: true });
-  assert.equal(dry.count, 1);
-  assert.equal(dry.targets[0].target, '日常/a/bbb.md');
-  assert.ok(!existsSync(join(vault, '日常', 'a', 'bbb.md')), '预演不写盘');
-
-  const r = await repair.repair({});
-  assert.equal(r.created, 1);
-  assert.ok(existsSync(join(vault, '日常', 'a', 'bbb.md')));
-
-  const body = readFileSync(join(vault, '日常', 'a', 'bbb.md'), 'utf8');
-  assert.match(body, /^---\n/);
-  assert.match(body, /\[\[a\]\]/, 'bklink 指回出处文档');
-  assert.match(body, /# bbb/);
-
-  const again = await repair.repair({});
-  assert.equal(again.unresolved, 0, '目标建好后链接已解析');
-});
-
-test('repair：根下 A.md 的 [[bbb]] → A/ 目录 + A/bbb.md（嵌套目录，不平铺到根）', async () => {
-  tmpData();
-  const vault = fakeVault();
-  writeFileSync(join(vault, 'A.md'), '# A\n\n[[bbb]]\n', 'utf8');
-  const { set } = await import('../../src/modules/obsidian/base.ts');
-  await set({ patch: { vault } });
-
-  const r = await repair.repair({ source: 'A.md' });
-  assert.equal(r.created, 1);
-  assert.equal(r.targets[0].source, 'A.md');
-  assert.equal(r.targets[0].target, 'A/bbb.md');
-  assert.ok(existsSync(join(vault, 'A')), 'A/ 目录必须真的建出来');
-  assert.ok(existsSync(join(vault, 'A', 'bbb.md')));
-  assert.ok(!existsSync(join(vault, 'bbb.md')), '不能平铺到 vault 根');
-  const body = readFileSync(join(vault, 'A', 'bbb.md'), 'utf8');
-  assert.match(body, /^---\n/);
-  assert.match(body, /\[\[A\]\]/, 'bklink 指回根下的出处 A');
-  assert.match(body, /# bbb/);
-
-  const again = await repair.repair({ source: 'A.md' });
-  assert.equal(again.unresolved, 0, '目标建好后 [[bbb]] 已解析');
-});
-
-test('repair：限定 source 时只动对应范围；指定链接不存在要报错', async () => {
-  tmpData();
-  const vault = fakeVault();
-  writeFileSync(join(vault, '日常', 'c.md'), '# c\n\n[[ddd]]\n', 'utf8');
-  const { set } = await import('../../src/modules/obsidian/base.ts');
-  await set({ patch: { vault } });
-
-  const only = await repair.repair({ source: '日常/a.md' });
-  assert.equal(only.created, 1);
-  assert.equal(only.targets[0].target, '日常/a/bbb.md');
-
-  await assert.rejects(() => repair.repair({ link: '根本不存在' }), /没有找到未解析双链/);
 });

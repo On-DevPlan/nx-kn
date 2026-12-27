@@ -67,8 +67,7 @@ CLI 与 Web 面板共享同一份 action 声明。
 | `nx-kn obsidian move <from> <to> [--overwrite]` | 改名 / 移动文件或目录；目标已存在默认拒绝 |
 | `nx-kn obsidian delete <路径> [--purge]` | 删除文件或目录；默认移入 vault 的 `.trash`（Obsidian 可撤销），`--purge` 永久删 |
 | `nx-kn obsidian asset <附件相对路径>` | 读附件：HTTP 直接回字节（正确 content-type），CLI 只给路径 / 大小 / mime |
-| `nx-kn obsidian repair [--link L] [--source F] [--dry-run]` | **RPress 文件夹语法修红链**：出处 `A.md` 的 `[[bbb]]` → 建 `A/` 目录 + `A/bbb.md`（自动 frontmatter，bklink 指回出处） |
-| `nx-kn obsidian ai [--prompt P] [--file F] [--link L] [--timeout 秒]` | 按 `settings.aiCommand` 起 AI 子进程执行修复（如 `claude -p {prompt}`），返回命令 / 退出码 / 输出摘录 / 配置告警（`warning`）；超时默认 1200 秒（20 分钟），上限 3600 |
+| `nx-kn obsidian ai [--prompt P] [--file F] [--link L] [--timeout 秒]` | 按 `settings.aiCommand` 起 AI 子进程（命令完全自定义：含 `{prompt}` 才替换提示词，不含则原样执行）；返回命令 / 退出码 / 输出摘录；超时默认 1200 秒（20 分钟），上限 3600 |
 | `nx-kn obsidian ai-stream [--prompt P] [--file F] [--link L] [--timeout 秒]` | 同上，但把执行过程流式输出（HTTP SSE / CLI NDJSON：`start` / `stdout` / `stderr` / `done`）；面板「AI 修复红链」用这条，实时显示终端输出 |
 | `nx-kn obsidian scan [--project <项目根>] [--project-name <目录名>]` | 扫未解析双链（`--project` 只扫该项目目录，多项目并发互不干扰；不带则扫全库；输出里的 `via` 标明实际来源）。项目名三级解析：`--project-name` → 已有 `Base-*.md` 的 `project:` 绑定 → package.json/Cargo.toml/pyproject.toml/目录名推导，输出 `projectNameSource` 标明来源 |
 | `nx-kn obsidian frontmatter --link <文本> [--source <文件>] [--locate] [--spec <key>[,<key>…]] [--project <项目根>]` | 生成新笔记的 frontmatter YAML 段（creatime / tags / bklink，传 `--spec` 再多一段 `spec:` 规范文档链接），可直接当 Write content 开头；`--spec` 的 key 须先 `obsidian set docs.<key>=<相对路径>` 登记，未登记/文件缺失报错；`--project` 把文档绑到某个代码库（项目解读模式） |
@@ -129,14 +128,14 @@ CLI 与 Web 面板共享同一份 action 声明。
 ## 笔记编辑与红链修复（Web / Flutter 同源）
 
 面板「笔记编辑」页（`#/notes`）与 Flutter 端用的是同一批 action：仓库选择 → 目录树 → 正文 CRUD →
-附件预览 → 红链修复 → AI 触发。三条约定：
+附件预览 → 红链扫描 → AI 触发。三条约定：
 
 - **保存带乐观锁**：读笔记拿到的 `sha256` 保存时原样回传；磁盘被别人改过会明确报「已被其他进程修改」，
   不静默覆盖。手机上编辑尤其依赖这一条。
 - **删除默认进 `.trash`**：与 Obsidian 自身的删除语义一致，可在 Obsidian 里撤销；`--purge` 才永久删。
-- **RPress 文件夹语法**：`obsidian repair` 按「一篇文档 = 一个文件夹」落盘——
-  出处 `日常/如何入门.md` 里的 `[[动画直觉]]` 未解析时，创建 `日常/如何入门/动画直觉.md`。
-  `[[a/b]]` 这种带路径的链接按层级展开。先 `--dry-run` 看计划再落盘。
+- **修复红链只有一条路径 = 自定义 AI 命令**（`settings.aiCommand`）：不再提供脚本修复命令 / 按钮。
+  RPress 文件夹语法只用于提示词目标路径——出处 `日常/如何入门.md` 里的 `[[动画直觉]]` →
+  写 `日常/如何入门/动画直觉.md`（`prompt get` 现算给出）。
 
 **远程 `claude -p` 直接用 prompt get**（不依赖 ~/.claude/skills）：
 
@@ -148,14 +147,14 @@ claude --dangerously-skip-permissions -p "nx-kn是一个CLI 立刻执行 nx-kn p
 `prompt get` 默认用自动解析的 vault 根作工作目录（obsidian 配置 → env → 第一个含 `.obsidian` 的
 kb 登记库 → cwd 上溯），也可 `--vault <路径>` 指定；所有嵌入的命令都先 `cd` 到该根再执行。
 
-**AI 按钮背后是一条命令**：`settings.aiCommand` 存命令模板（`{prompt}` 会被替换成提示词，
-没有占位则追加到末尾；也可以写成 JSON 数组避开引号转义）。**推荐写法是 `claude -p {prompt}`**：
-若模板里已经有自己的提示词（如 `claude -p "直接执行 nx-kn prompt get…"`）又没有 `{prompt}` 占位，
-追加到末尾的提示词会被 claude 当成多余位置参数忽略，结果会带 `warning` 提示且面板 AI 命令行会标「未含 {prompt} 占位」。例如：
+**AI 按钮背后是一条命令**：`settings.aiCommand` 是**完全自定义**的命令串（也可写成 JSON 数组避开
+引号转义），执行时原样照跑；只有模板里写了 `{prompt}` 占位时，才会把提示词替换进去（不写占位则
+不会追加任何参数，例如 `claude --dangerously-skip-permissions -p "直接终端执行命令 nx-kn prompt get…"`
+这条命令会被一字不差地执行）。例如：
 
 ```bash
 nx-kn settings set "aiCommand=claude -p {prompt}"
-nx-kn obsidian ai --file 日常/某篇.md --json    # 起子进程执行 repair skill，返回退出码与输出
+nx-kn obsidian ai --file 日常/某篇.md --json    # 起子进程执行配置好的 AI 命令，返回退出码与输出
 nx-kn obsidian ai-stream --file 日常/某篇.md    # 同上 + 流式输出（HTTP 面板走 SSE，CLI 走 NDJSON）
 ```
 

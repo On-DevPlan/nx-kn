@@ -91,6 +91,9 @@ nx-kn obsidian check --snapshot-before snap.json --new-file 日常/新笔记.md 
 nx-kn obsidian check --new-file 日常/新笔记.md --link "xxx"   # 写完验收（免快照）：一条命令给 passed + 收敛结论
 ```
 
+红链的实际写入只走**自定义 AI 命令**（`settings.aiCommand`，面板「AI 修复红链」/ `obsidian ai-stream`），
+不再提供脚本批量修复命令或面板修复按钮。
+
 **项目域提问（项目解读模式）**有一条专门的位置入口——定位 / 首次初始化
 `<vault>/projects/<项目名>/Base-<项目名>.md`，把提问清洗后以 `[[…]]` 追加到根文档末尾
 （幂等），并返回标准 9 步要用的全部定位信息；答案笔记写到它给的 `note.path`，
@@ -139,7 +142,7 @@ src/
 ├─ modules/   功能域，各含 index.js（action 声明）+ service.js（业务）+ view.jsx（面板）
 │   ├─ home/       示例域（读路径）
 │   ├─ settings/   示例域（写路径：面板表单 → POST → mutateStore → CLI 同源可读）
-│   ├─ obsidian/   Obsidian 域：vault 选择 / 目录树 / 正文 CRUD / 附件 / 红链修复（RPress）/ AI 触发；vault 定位与 spec 登记同域
+│   ├─ obsidian/   Obsidian 域：vault 选择 / 目录树 / 正文 CRUD / 附件 / 红链扫描 / AI 触发；vault 定位与 spec 登记同域
 │   ├─ kb/         知识库域：kb add / kb remove / kb list + index / query / status + watch（守护）
 ├─ runtime/   装配：registry（action 汇合）/ cli / api / server / spec
 └─ web/       React 面板壳（vite 构建，产物被零依赖 node:http 服务）

@@ -30,8 +30,7 @@ description: Obsidian vault 中存在未解析的 `[[]]` 双链，需要补全�
 | **4. frontmatter** | `nx-kn obsidian frontmatter --source … --link …` | 生成合规 YAML 段                       | `---` 包裹的 YAML      |
 | **5. 修文件名**    | 同上（看 `filename` 字段）                         | 人工判断标点要不要改写                 | 最终文件名               |
 | **6. 生成内容**    | （按步骤 0 取到的内容规范）                          | 写深入、不重复的正文                   | 正文                     |
-| **7. 创建（RPress）** | Write / `nx-kn obsidian repair --dry-run` → `repair` | 按「一篇文档 = 一个文件夹」落盘：出处 `A.md` → `A/<链接>.md` | 目录 + 笔记 |
-| **7b. 一键批量创建** | `nx-kn obsidian repair --dry-run` → `repair` | 扫全库（或 `--source A.md`）未解析双链，一次建齐目录与笔记 | 目录 + 多篇笔记 |
+| **7. 创建（RPress）** | Write（目标路径按 RPress 文件夹语法，由 `prompt get` 现算给出） | 按「一篇文档 = 一个文件夹」落盘：出处 `A.md` → `A/<链接>.md` | 目录 + 笔记 |
 | **8. 校验**        | `nx-kn obsidian check --new-file … --link …`        | 写后验收：文件/frontmatter/新红链/红链解析一条命令给结论 | passed=true + `conclusion`        |
 | **9. 验证**        | `head -3` / 再跑一次 `scan`                      | frontmatter 在位、链接消失             | 收尾                     |
 
@@ -213,7 +212,7 @@ nx-kn obsidian frontmatter --source 日常/foo.md --link "xxx" --locate
 
 - source 在 vault 根（`A.md`）→ 目标目录就是根下的 `A/`；
 - frontmatter 的 `bklink` 指回 source 的 basename（`nx-kn obsidian frontmatter --source 日常/foo.md --link xxx` 已按此生成）；
-- 批量落盘可直接跑：`nx-kn obsidian repair --dry-run`（预演）→ `nx-kn obsidian repair`（建目录 + 写新笔记、自动 frontmatter，目标已存在则跳过）。
+- 由 AI 直接按上面的目标路径 Write（目录不存在就创建），正文写实质回答；不再提供脚本批量创建命令（修复统一走自定义 AI 命令）。
 
 ### 8. 双链引用校验
 

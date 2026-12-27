@@ -1,7 +1,8 @@
 // obsidian 域：按配置的 AI 命令执行一次 skill（按钮背后的动作）。
 //
 // 命令来自 settings.aiCommand（如 `claude -p {prompt}` 或 `["claude.exe","-p","{prompt}"]`）。
-// 这里不内置任何模型调用：只负责把上下文拼成提示词、起子进程、把输出原样带回来。
+// 命令完全由用户自定义：模板含 `{prompt}` 才替换成提示词，不含就原样执行（不追任何参数）。
+// 这里不内置任何模型调用：只负责起子进程、把输出原样带回来。
 // 两种消费方式共用同一份 plan：ai() 等结束后一次返回；aiStream 的 action 用
 // planAi + runAiPlan 边跑边把 stdout/stderr 推给面板（SSE / NDJSON）。
 import { badInput } from '../../core/errors/index.js';
@@ -46,54 +47,49 @@ export interface AiOptions {
 export interface AiPlan {
   argv: string[];
   command: string;
+  /** 实际注入命令的提示词；命令模板没有 `{prompt}` 占位时为空串（原样执行自定义命令）。 */
   promptText: string;
   vault: string | null;
   timeoutMs: number;
   cwd: string;
-  /** 配置告警（如模板缺 {prompt} 占位，提示词可能被 CLI 丢弃）；没有则为 null。 */
-  warning: string | null;
 }
 
-/** 准备一条 AI 命令：拼提示词、分词、替换 {prompt}（未配置时抛 badInput）。 */
+/** 准备一条 AI 命令：分词；模板含 {prompt} 才拼提示词并替换，否则原样执行（未配置时抛 badInput）。 */
 export async function planAi({ prompt, file, link, timeout, flagVault }: AiOptions = {}): Promise<AiPlan> {
   const store = await loadStore();
   const template = String((store.settings || {}).aiCommand || '').trim();
   if (!template) {
     throw badInput(
       `未配置 AI 命令 —— 跑 ${APP_NAME} settings set aiCommand="claude -p {prompt}"` +
-        '（值里用 {prompt} 占位；没有占位则把提示词追加到末尾）',
+        '（命令完全自定义：值里可写 {prompt} 占位，会被替换成提示词；不写占位则原样执行）',
     );
   }
 
   const { vault } = await resolveVault({ flagVault });
-  const parts: string[] = [];
-  if (prompt && String(prompt).trim()) {
-    parts.push(String(prompt).trim());
-  } else {
-    parts.push(
-      '请按 kn-obsidian-repair-unresolved-links 的流程修复本 vault 的未解析双链。',
-      `先执行 ${APP_NAME} prompt get 取得提示词（自包含：流程、红链目标、frontmatter、写后验收命令），再按它执行。`,
-      `vault: ${vault || '（未设置）'}`,
-    );
-    if (file) parts.push(`优先处理文件: ${file}`);
-    if (link) parts.push(`优先处理链接: [[${link}]]`);
-    parts.push(
-      '把红链当读者提问，读出处上下文后直接写答案；按 RPress 文件夹语法（出处 A.md → A/<链接>.md）落盘，不要平铺到 source 同目录，写完按提示词里的写后验收命令确认 passed=true。',
-    );
-  }
-  const promptText = parts.join('\n');
-
   const tokens = tokenizeCommand(template);
   if (!tokens.length) throw badInput('settings.aiCommand 是空命令');
-  // 模板里有 {prompt} 才保证提示词落到该落的位置；没有就按约定追加到末尾——
-  // 但 claude 这类「第一个位置参数才是提示词」的 CLI 会静默丢弃追加的那一个，
-  // 所以给出明确告警（不抛错：`claude -p` 这种末尾追加本来就能用）。
-  const hasPlaceholder = tokens.includes('{prompt}');
-  const argv = applyPrompt(tokens, promptText);
-  const warning = hasPlaceholder
-    ? null
-    : 'AI 命令模板没有 {prompt} 占位：提示词被追加到命令末尾；若命令只认第一个位置参数' +
-      '（如 claude -p "已有提示词"），追加的提示词会被忽略，建议改成 claude -p {prompt}';
+
+  let promptText = '';
+  let argv = tokens;
+  if (tokens.includes('{prompt}')) {
+    const parts: string[] = [];
+    if (prompt && String(prompt).trim()) {
+      parts.push(String(prompt).trim());
+    } else {
+      parts.push(
+        '请按 kn-obsidian-repair-unresolved-links 的流程修复本 vault 的未解析双链。',
+        `先执行 ${APP_NAME} prompt get 取得提示词（自包含：流程、红链目标、frontmatter、写后验收命令），再按它执行。`,
+        `vault: ${vault || '（未设置）'}`,
+      );
+      if (file) parts.push(`优先处理文件: ${file}`);
+      if (link) parts.push(`优先处理链接: [[${link}]]`);
+      parts.push(
+        '把红链当读者提问，读出处上下文后直接写答案；按 RPress 文件夹语法（出处 A.md → A/<链接>.md）落盘，不要平铺到 source 同目录，写完按提示词里的写后验收命令确认 passed=true。',
+      );
+    }
+    promptText = parts.join('\n');
+    argv = applyPrompt(tokens, promptText);
+  }
   return {
     argv,
     command: displayArgv(argv),
@@ -101,7 +97,6 @@ export async function planAi({ prompt, file, link, timeout, flagVault }: AiOptio
     vault: vault || null,
     timeoutMs: aiTimeoutMs(timeout),
     cwd: vault || process.cwd(),
-    warning,
   };
 }
 
@@ -116,7 +111,6 @@ export interface AiResult {
   stdout: string;
   stderr: string;
   error: string | null;
-  warning: string | null;
   prompt: string;
 }
 
@@ -132,7 +126,6 @@ function resultOf(plan: AiPlan, r: RunCommandResult): AiResult {
     stdout: clip(r.stdout),
     stderr: clip(r.stderr),
     error: r.error || null,
-    warning: plan.warning,
     prompt: plan.promptText,
   };
 }

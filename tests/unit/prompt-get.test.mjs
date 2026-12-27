@@ -36,7 +36,7 @@ test('prompt get：SKILL.md 原文 + references 内嵌，自包含 SOP', async (
   assert.match(r.prompt, /RPress 文件夹语法/);
   assert.match(r.prompt, /A\.md/);
   assert.match(r.prompt, /A\/bbb\.md/);
-  assert.match(r.prompt, /nx-kn obsidian repair/);
+  assert.ok(!r.prompt.includes('nx-kn obsidian repair'), '不再提供脚本修复命令');
   assert.match(r.prompt, /nx-kn obsidian check/);
   // 参考文档内容一并内嵌
   assert.match(r.prompt, /项目解读模式详解/);

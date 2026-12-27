@@ -66,18 +66,9 @@ export function tokenizeCommand(input: string): string[] {
   return out;
 }
 
-/** 把 {prompt} 占位替换成实际提示词；没有占位就追加到末尾。 */
+/** 把 {prompt} 占位替换成实际提示词；没有占位就原样返回（命令完全由用户自定义）。 */
 export function applyPrompt(tokens: readonly string[], prompt: string): string[] {
-  let replaced = false;
-  const out = tokens.map((t) => {
-    if (t === '{prompt}') {
-      replaced = true;
-      return prompt;
-    }
-    return t;
-  });
-  if (!replaced) out.push(prompt);
-  return out;
+  return tokens.map((t) => (t === '{prompt}' ? prompt : t));
 }
 
 export function displayArgv(argv: readonly string[]): string {

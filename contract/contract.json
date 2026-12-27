@@ -1,7 +1,7 @@
 {
   "app": "nx-kn",
   "version": "0.4.9",
-  "hash": "fcccd29d5158e061",
+  "hash": "f685e54f7d3ddb15",
   "actions": [
     {
       "id": "kb.query",
@@ -224,7 +224,7 @@
           "kind": "string",
           "positional": false,
           "required": false,
-          "desc": "自定义提示词（缺省 = 按 repair skill 生成一段修复指令）"
+          "desc": "自定义提示词（仅当 aiCommand 含 {prompt} 占位时注入；缺省 = 按修复流程生成一段指令）"
         },
         {
           "name": "file",
@@ -324,13 +324,6 @@
           },
           {
             "name": "error",
-            "required": false,
-            "type": {
-              "k": "string"
-            }
-          },
-          {
-            "name": "warning",
             "required": false,
             "type": {
               "k": "string"
@@ -692,212 +685,6 @@
         ]
       },
       "summary": "读一篇笔记的全文与 sha256（编辑器用它做乐观锁基准）"
-    },
-    {
-      "id": "obsidian.repair",
-      "cli": [
-        [
-          "obsidian",
-          "repair"
-        ]
-      ],
-      "http": "POST /api/obsidian/repair",
-      "input": [
-        {
-          "name": "link",
-          "kind": "string",
-          "positional": true,
-          "required": false,
-          "desc": "只修这一个未解析双链（缺省 = 全部）"
-        },
-        {
-          "name": "source",
-          "kind": "string",
-          "positional": false,
-          "required": false,
-          "desc": "只在出自这个文件的链接里修（相对 vault 根）"
-        },
-        {
-          "name": "dry-run",
-          "kind": "boolean",
-          "positional": false,
-          "required": false,
-          "desc": "只预演，不写任何文件"
-        },
-        {
-          "name": "vault",
-          "kind": "string",
-          "positional": false,
-          "required": false,
-          "desc": "vault 绝对路径（覆盖配置）"
-        }
-      ],
-      "output": {
-        "k": "model",
-        "name": "ObsidianRepairOutput",
-        "fields": [
-          {
-            "name": "status",
-            "required": true,
-            "type": {
-              "k": "string"
-            }
-          },
-          {
-            "name": "configured",
-            "required": true,
-            "type": {
-              "k": "bool"
-            }
-          },
-          {
-            "name": "vault",
-            "required": true,
-            "type": {
-              "k": "string"
-            }
-          },
-          {
-            "name": "dryRun",
-            "required": true,
-            "type": {
-              "k": "bool"
-            }
-          },
-          {
-            "name": "unresolved",
-            "required": true,
-            "type": {
-              "k": "number"
-            }
-          },
-          {
-            "name": "count",
-            "required": true,
-            "type": {
-              "k": "number"
-            }
-          },
-          {
-            "name": "created",
-            "required": true,
-            "type": {
-              "k": "number"
-            }
-          },
-          {
-            "name": "planned",
-            "required": true,
-            "type": {
-              "k": "number"
-            }
-          },
-          {
-            "name": "targets",
-            "required": true,
-            "type": {
-              "k": "list",
-              "of": {
-                "k": "model",
-                "name": "ObsidianRepairTarget",
-                "fields": [
-                  {
-                    "name": "link",
-                    "required": true,
-                    "type": {
-                      "k": "string"
-                    }
-                  },
-                  {
-                    "name": "source",
-                    "required": true,
-                    "type": {
-                      "k": "string"
-                    }
-                  },
-                  {
-                    "name": "target",
-                    "required": true,
-                    "type": {
-                      "k": "string"
-                    }
-                  },
-                  {
-                    "name": "created",
-                    "required": true,
-                    "type": {
-                      "k": "bool"
-                    }
-                  },
-                  {
-                    "name": "reason",
-                    "required": false,
-                    "type": {
-                      "k": "string"
-                    }
-                  }
-                ]
-              }
-            }
-          },
-          {
-            "name": "skipped",
-            "required": true,
-            "type": {
-              "k": "list",
-              "of": {
-                "k": "model",
-                "name": "ObsidianRepairSkipped",
-                "fields": [
-                  {
-                    "name": "link",
-                    "required": true,
-                    "type": {
-                      "k": "string"
-                    }
-                  },
-                  {
-                    "name": "source",
-                    "required": true,
-                    "type": {
-                      "k": "string"
-                    }
-                  },
-                  {
-                    "name": "target",
-                    "required": true,
-                    "type": {
-                      "k": "string"
-                    }
-                  },
-                  {
-                    "name": "created",
-                    "required": true,
-                    "type": {
-                      "k": "bool"
-                    }
-                  },
-                  {
-                    "name": "reason",
-                    "required": false,
-                    "type": {
-                      "k": "string"
-                    }
-                  }
-                ]
-              }
-            }
-          },
-          {
-            "name": "note",
-            "required": true,
-            "type": {
-              "k": "string"
-            }
-          }
-        ]
-      },
-      "summary": "按 RPress 文件夹语法补全未解析双链：出处 A 文档 → 建 A/ 目录 → 写 A/<链接>.md（自动 frontmatter）"
     },
     {
       "id": "obsidian.tree",
@@ -1319,7 +1106,7 @@
           "kind": "string",
           "positional": false,
           "required": false,
-          "desc": "AI 命令模板（推荐 claude -p {prompt}；{prompt} 会替换成提示词，缺占位则追加到末尾——若命令只认第一个位置参数，追加的提示词会被忽略并在结果里给出 warning）"
+          "desc": "AI 命令（完全自定义：含 {prompt} 占位则替换为提示词，不含则原样执行；如 claude -p {prompt} 或 claude -p \"直接执行 nx-kn prompt get…\"）"
         }
       ],
       "output": {

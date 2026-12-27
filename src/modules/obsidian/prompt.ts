@@ -12,10 +12,10 @@ import type { EmbeddedPromptDoc } from '../../core/skills/prompt.js';
 import {
   genFrontmatterYaml,
   readVaultText,
+  rpressTargetFor,
   scanVaultUnresolved,
 } from '../../core/obsidian-links.js';
 import { isDir, resolvePaths, resolveVault } from './base.js';
-import { rpressTargetFor } from './repair.js';
 
 export interface RepairPromptSpec {
   key: string;

@@ -250,6 +250,36 @@
       "action": null,
       "children": [
         {
+          "name": "ai",
+          "path": [
+            "obsidian",
+            "ai"
+          ],
+          "action": {
+            "id": "obsidian.ai",
+            "module": "obsidian",
+            "summary": "按 settings.aiCommand 起一个 AI 子进程执行修复（如 claude -p {prompt}）；返回命令、退出码与输出摘录",
+            "usage": "obsidian ai",
+            "http": "POST /api/obsidian/ai"
+          },
+          "children": []
+        },
+        {
+          "name": "ai-stream",
+          "path": [
+            "obsidian",
+            "ai-stream"
+          ],
+          "action": {
+            "id": "obsidian.aiStream",
+            "module": "obsidian",
+            "summary": "按 settings.aiCommand 起 AI 子进程并流式输出终端内容（HTTP SSE / CLI NDJSON；超时默认 20 分钟）",
+            "usage": "obsidian ai-stream",
+            "http": "POST /api/obsidian/ai/stream"
+          },
+          "children": []
+        },
+        {
           "name": "ask",
           "path": [
             "obsidian",
@@ -516,51 +546,6 @@
             "summary": "读一篇 vault 笔记的内容（走与 scan 同一条解码链，GBK/BOM 免乱码；--from/--to 取行区间）",
             "usage": "obsidian read",
             "http": "GET /api/obsidian/read"
-          },
-          "children": []
-        },
-        {
-          "name": "ai",
-          "path": [
-            "obsidian",
-            "ai"
-          ],
-          "action": {
-            "id": "obsidian.ai",
-            "module": "obsidian",
-            "summary": "按 settings.aiCommand 起一个 AI 子进程执行修复（如 claude -p {prompt}）；返回命令、退出码与输出摘录",
-            "usage": "obsidian ai",
-            "http": "POST /api/obsidian/ai"
-          },
-          "children": []
-        },
-        {
-          "name": "ai-stream",
-          "path": [
-            "obsidian",
-            "ai-stream"
-          ],
-          "action": {
-            "id": "obsidian.aiStream",
-            "module": "obsidian",
-            "summary": "按 settings.aiCommand 起 AI 子进程并流式输出终端内容（HTTP SSE / CLI NDJSON；超时默认 20 分钟）",
-            "usage": "obsidian ai-stream",
-            "http": "POST /api/obsidian/ai/stream"
-          },
-          "children": []
-        },
-        {
-          "name": "repair",
-          "path": [
-            "obsidian",
-            "repair"
-          ],
-          "action": {
-            "id": "obsidian.repair",
-            "module": "obsidian",
-            "summary": "按 RPress 文件夹语法补全未解析双链：出处 A 文档 → 建 A/ 目录 → 写 A/<链接>.md（自动 frontmatter）",
-            "usage": "obsidian repair",
-            "http": "POST /api/obsidian/repair"
           },
           "children": []
         },

@@ -1,9 +1,10 @@
-// 笔记编辑页：仓库选择 / 目录树 / 正文 CRUD / 附件预览 / 红链修复 / AI 触发。
+// 笔记编辑页：仓库选择 / 目录树 / 正文 CRUD / 附件预览 / 红链扫描 / AI 触发。
 //
 // 三条行为约定：
 // - 打开笔记时记住 sha256；保存带 expectedSha256，别人改过就拒绝（不静默覆盖）。
 // - 删除默认进 vault 的 .trash（Obsidian 可撤销）；永久删除要单独确认。
-// - AI 按钮只负责起子进程并把输出原样带回；提示词模板存在 settings.aiCommand。
+// - 修复红链只有一条路径：用户自定义的 AI 命令（settings.aiCommand），命令原样执行；
+//   面板只做只读的扫描展示，不提供脚本修复。
 import { useCallback, useEffect, useState } from 'react';
 import { client } from '../shared.js';
 import { runObsidianAiStream, type AiResult, type AiStreamEvent } from '../../api/ai-stream.js';
@@ -60,24 +61,6 @@ interface ScanResult {
   links: RedLink[];
 }
 
-interface RepairTarget {
-  link: string;
-  source: string;
-  target: string;
-  created: boolean;
-  reason?: string;
-}
-
-interface RepairResult {
-  dryRun: boolean;
-  unresolved: number;
-  count: number;
-  created: number;
-  targets: RepairTarget[];
-  skipped: RepairTarget[];
-  note: string;
-}
-
 function parentOf(dir: string): string {
   const i = dir.lastIndexOf('/');
   return i < 0 ? '' : dir.slice(0, i);
@@ -104,7 +87,6 @@ export default function NotesPage() {
   const [text, setText] = useState('');
   const [asset, setAsset] = useState<Entry | null>(null);
   const [scan, setScan] = useState<ScanResult | null>(null);
-  const [repairOut, setRepairOut] = useState('');
   const [aiOut, setAiOut] = useState<AiResult | null>(null);
   const [aiLog, setAiLog] = useState('');
   const [aiStartedAt, setAiStartedAt] = useState<number | null>(null);
@@ -362,34 +344,6 @@ export default function NotesPage() {
     }
   }
 
-  async function repairLinks(link?: string, dryRun?: boolean) {
-    setBusy(dryRun ? 'dry' : 'repair');
-    try {
-      const r = (await client.repair({
-        ...(link ? { link } : {}),
-        ...(dryRun ? { 'dry-run': true } : {}),
-        vault: vault || undefined,
-      })) as unknown as RepairResult;
-      const lines = [
-        `${r.dryRun ? '预演' : '修复'}：未解析 ${r.unresolved} · 目标 ${r.count} · 已建 ${r.created}`,
-        ...r.targets.map((t) => `  ${t.created || r.dryRun ? '+' : '='} ${t.source} → ${t.target}`),
-        ...r.skipped.map((t) => `  - ${t.target}（${t.reason || '已存在'}）`),
-        '',
-        r.note,
-      ];
-      setRepairOut(lines.join('\n'));
-      toast(r.dryRun ? '预演完成（未写盘）' : `已创建 ${r.created} 篇目标笔记`);
-      if (!r.dryRun) {
-        await loadTree(dir);
-        await scanLinks();
-      }
-    } catch (e) {
-      fail(e);
-    } finally {
-      setBusy('');
-    }
-  }
-
   async function runAi() {
     setBusy('ai');
     setAiOut(null);
@@ -450,9 +404,8 @@ export default function NotesPage() {
               setVault(e.target.value);
               setOpen(null);
               setText('');
-              // 换库后上一库的扫描 / 修复 / AI 结果不再对应本库，清掉避免误读
+              // 换库后上一库的扫描 / AI 结果不再对应本库，清掉避免误读
               setScan(null);
-              setRepairOut('');
               setAiOut(null);
               setAiLog('');
               void loadTree('', e.target.value);
@@ -478,18 +431,11 @@ export default function NotesPage() {
           <input
             style={{ flex: 1, minWidth: 240 }}
             value={aiCmd}
-            placeholder={'claude -p {prompt} / ["claude.exe","-p","{prompt}"]'}
+            placeholder={'完全自定义；含 {prompt} 则替换为提示词，如 claude -p {prompt}'}
+            title="命令完全按你配置的原样执行；只有含 {prompt} 占位时才会把提示词替换进去"
             onChange={(e) => setAiCmd(e.target.value)}
           />
           <button className="btn small ghost" onClick={saveAiCmd}>保存命令</button>
-          {aiCmd.trim() && !aiCmd.includes('{prompt}') && (
-            <span
-              className="muted nowrap"
-              title="命令模板没有 {prompt} 占位：提示词会追加到命令末尾；若命令只认第一个位置参数（如 claude -p &quot;已有提示词&quot;），追加的提示词会被忽略，建议改成 claude -p {prompt}"
-            >
-              未含 {'{prompt}'} 占位
-            </span>
-          )}
           <span className="muted nowrap" title="单次 AI 命令的超时上限（服务端默认 20 分钟）">超时 20 分钟</span>
         </div>
       </div>
@@ -577,29 +523,17 @@ export default function NotesPage() {
 
       <div className="card">
         <div className="colhead">
-          <span>未解析双链（RPress 文件夹语法）</span>
+          <span>未解析双链</span>
           {scan ? <span className="tag">{scan.count} 个</span> : null}
         </div>
-        <div className="toolbar" style={{ padding: 12 }}>
-          <button className="btn ghost" disabled={!!busy || !vault} onClick={() => repairLinks(undefined, true)}>
-            {busy === 'dry' ? '预演中…' : '预演全部'}
-          </button>
-          <button className="btn" disabled={!!busy || !vault} onClick={() => repairLinks()}>
-            {busy === 'repair' ? '修复中…' : '修复全部'}
-          </button>
-          <span className="muted">出处 A 文档 → 建 A/ 目录 → 写 A/&lt;链接&gt;.md</span>
-        </div>
         {scan && !scan.count && <div className="empty">没有未解析双链</div>}
+        {!scan && <div className="empty">点上方「扫描红链」查看未解析双链；修复统一用「AI 修复红链」执行自定义 AI 命令</div>}
         {scan?.links.map((l) => (
           <div className="row" key={l.link}>
             <div className="name mono">[[{l.link}]]</div>
             <div className="desc">{l.sources.map((s) => `${s.file}:${s.line}`).join('，')}</div>
-            <div className="acts">
-              <button className="btn small ghost" disabled={!!busy} onClick={() => repairLinks(l.link)}>修复</button>
-            </div>
           </div>
         ))}
-        {repairOut && <pre className="snippet-box" style={{ margin: 12 }}>{repairOut}</pre>}
       </div>
 
       {(aiOut || aiLog) && (
@@ -618,9 +552,7 @@ export default function NotesPage() {
           </div>
           <pre className="snippet-box" style={{ margin: 12 }}>
             {aiOut
-              ? [`$ ${aiOut.command}`, aiOut.warning ? `[警告] ${aiOut.warning}` : '', aiOut.stdout, aiOut.stderr, aiOut.error]
-                  .filter(Boolean)
-                  .join('\n')
+              ? [`$ ${aiOut.command}`, aiOut.stdout, aiOut.stderr, aiOut.error].filter(Boolean).join('\n')
               : aiLog || '等待输出…'}
           </pre>
         </div>

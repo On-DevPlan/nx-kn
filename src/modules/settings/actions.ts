@@ -37,7 +37,7 @@ const setInput = z.object({
   aiCommand: z
     .string()
     .optional()
-    .describe('AI 命令模板（推荐 claude -p {prompt}；{prompt} 会替换成提示词，缺占位则追加到末尾——若命令只认第一个位置参数，追加的提示词会被忽略并在结果里给出 warning）'),
+    .describe('AI 命令（完全自定义：含 {prompt} 占位则替换为提示词，不含则原样执行；如 claude -p {prompt} 或 claude -p "直接执行 nx-kn prompt get…"）'),
 });
 
 export class SetSettingsAction extends ActionBase<typeof setInput> {

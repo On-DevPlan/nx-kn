@@ -4,6 +4,21 @@
 
 ## [Unreleased]
 
+### Changed — 取消脚本修复红链；AI 命令完全自定义原样执行（反馈第 3 轮）
+
+- **移除脚本修复红链**：删除 `obsidian.repair` action（CLI `nx-kn obsidian repair` /
+  `POST /api/obsidian/repair`）与 Web 面板「预演全部 / 修复全部 / 单项修复」按钮及说明；
+  红链修复只保留用户自定义 AI 命令（`settings.aiCommand`）这一条路径，不再用脚本建空骨架
+  与 AI 修复抢占注意力。契约 / Dart 生成客户端 / `cli-tree.json` / action 清单同步移除；
+  Web 面板仍保留只读的「扫描红链」用于查看未解析列表。
+- **AI 命令完全按自定义执行**：`settings.aiCommand` 含 `{prompt}` 占位才替换成提示词；
+  不含占位时原样执行（不再把提示词追加到命令末尾），移除 `warning` 字段与面板「未含 {prompt} 占位」。
+- `rpressTargetFor` 抽入 `src/core/obsidian-links.ts`（`prompt get` 仍按 RPress 语法给出目标路径）；
+  删除 `src/modules/obsidian/repair.ts`，`obsidian-repair.ts` 更名 `obsidian-ai.ts`。
+- 验证：`pnpm test` 全绿（含新增「无占位命令原样执行、argv 与配置逐字一致、cwd=vault」单测与
+  `rpressTargetFor` 单测）；CLI 实测 `obsidian repair` 已不存在、`obsidian ai --json` 命令不追加提示词；
+  同步 SKILL / README / CHANGELOG。
+
 ### Fixed — AI 修复红链：子进程 stdin 立即 EOF + 缺 `{prompt}` 占位时给出告警
 
 - `runCommand` 起子进程改为 `stdio: ['ignore', 'pipe', 'pipe']`：此前 stdin 是没人关闭的

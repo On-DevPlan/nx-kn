@@ -152,6 +152,40 @@ export function formatLocalTimestamp(now: Date = new Date()): string {
   );
 }
 
+export interface RpressTargetInfo {
+  /** 相对 vault 根的目标路径（RPress 文件夹语法：A.md 的 [[bbb]] → A/bbb.md）。 */
+  target: string;
+  /** 出处文档的 basename 去扩展名（写进 bklink）。 */
+  sourceStem: string;
+  /** 目标笔记标题（链接最后一段清洗后的名字）。 */
+  title: string;
+}
+
+/** `a/b` 这种带路径的双链：逐段清洗，保留层级。 */
+function sanitizeLinkPath(link: string): string[] {
+  return String(link)
+    .split('/')
+    .map((s) => sanitizeName(s))
+    .filter(Boolean);
+}
+
+/**
+ * 计算 RPress 落点：出处 `A.md` 的 `[[bbb]]` → `A/bbb.md`（`a/b` 带路径链接按层级展开）。
+ * `prompt get` 把目标路径嵌进提示词，供 AI 命令直接 Write。
+ */
+export function rpressTargetFor(sourceRel: string, link: string): RpressTargetInfo {
+  const segs = sanitizeLinkPath(link);
+  const sourceStem = splitExt(baseName(sourceRel))[0]!;
+  const d = dirname(sourceRel).replace(/\\/g, '/');
+  const parent = d === '.' ? '' : d;
+  const folder = parent ? `${parent}/${sourceStem}` : sourceStem;
+  return {
+    target: `${folder}/${segs.join('/')}.md`,
+    sourceStem,
+    title: segs[segs.length - 1] || sanitizeName(link),
+  };
+}
+
 export interface FrontmatterOptions {
   keys?: string[];
   bklink?: string[];
